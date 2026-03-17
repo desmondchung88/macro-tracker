@@ -12,6 +12,7 @@ class Article(Base):
     published_at = Column(DateTime(timezone=True), server_default=func.now())
     theme = Column(String(100), index=True)
     sentiment = Column(Float, default=0)
+    source_tier = Column(Integer, default=5)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class Theme(Base):
@@ -30,6 +31,6 @@ class RiskImplication(Base):
     implication = Column(Text, nullable=False)
     asset_class = Column(String(50))
     severity = Column(String(20), default="medium")
-    sources_json = Column(Text, default="[]")  # JSON array of {title, url, source}
-    confidence = Column(Float, default=0.0)    # 0.0 to 1.0
+    sources_json = Column(Text, default="[]")
+    confidence = Column(Float, default=0.0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
