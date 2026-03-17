@@ -11,3 +11,7 @@ celery==5.4.0
 redis==5.0.5
 pgvector==0.3.1
 numpy==1.26.4
+transformers==4.40.0
+torch==2.3.0+cpu
+scipy==1.13.0
+Levenshtein==0.25.1

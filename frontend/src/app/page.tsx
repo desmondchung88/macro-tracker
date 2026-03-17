@@ -242,6 +242,7 @@ export default function Dashboard() {
   const [loading, setLoading]             = useState(true)
   const [ingesting, setIngesting]         = useState(false)
   const [apiStatus, setApiStatus]         = useState<'ok' | 'error' | 'checking'>('checking')
+  const [sentimentEngine, setSentimentEngine] = useState<string>('')
   const [toasts, setToasts]               = useState<Toast[]>([])
   const [trendDebug, setTrendDebug]       = useState<TrendDebug>(null)
   const [showDebug, setShowDebug]         = useState(false)
@@ -262,6 +263,7 @@ export default function Dashboard() {
       const r = await fetch(API + '/health', { signal: AbortSignal.timeout(3000) })
       const d = await r.json()
       setApiStatus(d.status === 'ok' ? 'ok' : 'error')
+      if (d.sentiment_engine) setSentimentEngine(d.sentiment_engine)
     } catch { setApiStatus('error') }
   }, [])
 
@@ -499,7 +501,12 @@ export default function Dashboard() {
             <p style={{ fontSize: '0.72rem', color: '#475569', margin: '0.15rem 0 0' }}>AI-powered macro intelligence for asset managers</p>
           </div>
           <SmartSearch value={search} onChange={v => setSearch(v)} onThemeSwitch={name => { const t = themes.find(th => th.name === name); if (t) setSelectedTheme(t) }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.75rem' }}>
+            {sentimentEngine && (
+              <span style={{ fontSize: '0.65rem', padding: '0.15rem 0.6rem', borderRadius: '999px', background: sentimentEngine.includes('FinBERT') ? '#7c3aed22' : '#1e293b', border: '1px solid ' + (sentimentEngine.includes('FinBERT') ? '#7c3aed' : '#334155'), color: sentimentEngine.includes('FinBERT') ? '#a78bfa' : '#475569' }} title={sentimentEngine}>
+                {sentimentEngine.includes('FinBERT') ? '🧠 FinBERT Active' : '📝 Keyword Scorer'}
+              </span>
+            )}
             {apiStatus === 'ok'    ? <><div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10b981', boxShadow: '0 0 6px #10b981' }} /><span style={{ color: '#10b981' }}>API Connected</span></> : null}
             {apiStatus === 'error' ? <><WifiOff size={12} style={{ color: '#ef4444' }} /><span style={{ color: '#ef4444' }}>API Offline</span></> : null}
             {apiStatus === 'checking' ? <><div style={{ width: 8, height: 8, borderRadius: '50%', background: '#f59e0b' }} /><span style={{ color: '#f59e0b' }}>Checking...</span></> : null}
