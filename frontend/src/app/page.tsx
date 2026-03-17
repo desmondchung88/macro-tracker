@@ -288,9 +288,11 @@ export default function Dashboard() {
         const d = await r.json()
         const arts: Article[] = d.articles || []
         if (!arts.length) { out[t.name] = { label: '→ Neutral', color: '#475569' }; return }
-        const avg = arts.reduce((s, a) => s + a.sentiment, 0) / arts.length
-        const bearPct = Math.round((arts.filter(a => a.sentiment < -0.3).length / arts.length) * 100)
-        const bullPct = Math.round((arts.filter(a => a.sentiment >  0.3).length / arts.length) * 100)
+        const getW = (pub: string) => { const d = (Date.now() - new Date(pub).getTime()) / 86400000; return d <= 1 ? 1.0 : d <= 3 ? 0.7 : d <= 7 ? 0.4 : 0.1 }
+        const tw = arts.reduce((s, a) => s + getW(a.published_at), 0) || 1
+        const avg = arts.reduce((s, a) => s + a.sentiment * getW(a.published_at), 0) / tw
+        const bearPct = Math.round((arts.reduce((s, a) => s + (a.sentiment < -0.3 ? getW(a.published_at) : 0), 0) / tw) * 100)
+        const bullPct = Math.round((arts.reduce((s, a) => s + (a.sentiment >  0.3 ? getW(a.published_at) : 0), 0) / tw) * 100)
         const sent = (bearPct > 35 || avg < -0.25) ? 'Bearish' : (bullPct > 35 || avg > 0.25) ? 'Bullish' : 'Neutral'
         out[t.name] = {
           label: sent === 'Bearish' ? '↓ Bearish' : sent === 'Bullish' ? '↑ Bullish' : '→ Neutral',
@@ -408,16 +410,30 @@ export default function Dashboard() {
   }
 
   // Stats computation
-  const bullish     = filtered.filter(a => a.sentiment >  0.3).length
-  const bearish     = filtered.filter(a => a.sentiment < -0.3).length
-  const neutral     = filtered.length - bullish - bearish
-  const total       = filtered.length || 1
-  const bullPct     = Math.round((bullish / total) * 100)
-  const bearPct     = Math.round((bearish / total) * 100)
-  const neutPct     = 100 - bullPct - bearPct
-  const avgSent     = filtered.length ? filtered.reduce((s, a) => s + a.sentiment, 0) / filtered.length : 0
-  const sentLabel   = (bearPct > 35 || avgSent < -0.25) ? 'Bearish' : (bullPct > 35 || avgSent > 0.25) ? 'Bullish' : 'Neutral'
-  const sentColor   = sentLabel === 'Bearish' ? '#ef4444' : sentLabel === 'Bullish' ? '#10b981' : '#94a3b8'
+  // Recency-weighted sentiment — recent articles matter more to asset managers
+  const getRecencyWeight = (publishedAt: string): number => {
+    const ageMs = Date.now() - new Date(publishedAt).getTime()
+    const ageDays = ageMs / (1000 * 60 * 60 * 24)
+    if (ageDays <= 1)  return 1.0   // today
+    if (ageDays <= 3)  return 0.7   // 1-3 days
+    if (ageDays <= 7)  return 0.4   // 4-7 days
+    return 0.1                       // 8+ days old
+  }
+  const now = Date.now()
+  const totalWeight  = filtered.reduce((s, a) => s + getRecencyWeight(a.published_at), 0) || 1
+  const avgSent      = filtered.length ? filtered.reduce((s, a) => s + a.sentiment * getRecencyWeight(a.published_at), 0) / totalWeight : 0
+  // Weighted counts for distribution bar
+  const wBullish     = filtered.reduce((s, a) => s + (a.sentiment > 0.3  ? getRecencyWeight(a.published_at) : 0), 0)
+  const wBearish     = filtered.reduce((s, a) => s + (a.sentiment < -0.3 ? getRecencyWeight(a.published_at) : 0), 0)
+  const bullish      = filtered.filter(a => a.sentiment >  0.3).length
+  const bearish      = filtered.filter(a => a.sentiment < -0.3).length
+  const neutral      = filtered.length - bullish - bearish
+  const total        = filtered.length || 1
+  const bullPct      = Math.round((wBullish / totalWeight) * 100)
+  const bearPct      = Math.round((wBearish / totalWeight) * 100)
+  const neutPct      = 100 - bullPct - bearPct
+  const sentLabel    = (bearPct > 35 || avgSent < -0.25) ? 'Bearish' : (bullPct > 35 || avgSent > 0.25) ? 'Bullish' : 'Neutral'
+  const sentColor    = sentLabel === 'Bearish' ? '#ef4444' : sentLabel === 'Bullish' ? '#10b981' : '#94a3b8'
   const articlesToday = filtered.filter(a => new Date(a.published_at).toDateString() === new Date().toDateString()).length
   const latestDate  = filtered.length ? new Date(Math.max(...filtered.map(a => new Date(a.published_at).getTime()))) : null
 
@@ -567,7 +583,7 @@ export default function Dashboard() {
                   {[
                     { label: 'Articles Today', value: articlesToday > 0 ? String(articlesToday) : '0', sub: articlesToday === 0 && latestDate ? 'Last: ' + latestDate.toLocaleDateString('en-SG', { day:'numeric', month:'short' }) : articlesToday > 0 ? 'ingested today' : 'Run Ingest News', color: articlesToday > 0 ? '#e2e8f0' : '#475569' },
                     { label: 'Total Articles',  value: String(filtered.length),  sub: selectedTheme.name.replace(' Slowdown','').replace(' Crisis',''), color: '#e2e8f0' },
-                    { label: 'Sentiment',       value: sentLabel,                 sub: 'avg ' + avgSent.toFixed(2), color: sentColor },
+                    { label: 'Sentiment',       value: sentLabel,                 sub: 'weighted avg ' + avgSent.toFixed(2), color: sentColor },
                     { label: 'Z-Score',         value: selectedTheme.trend_score?.toFixed(2) ?? '—', sub: (STATUS[selectedTheme.status] || STATUS.neutral).label + ' trend', color: (STATUS[selectedTheme.status] || STATUS.neutral).color },
                   ].map(s => (
                     <div key={s.label} style={{ padding: '0.75rem 1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.8)', border: '1px solid #1e293b' }}>
@@ -582,7 +598,7 @@ export default function Dashboard() {
                 {filtered.length > 0 && (
                   <div style={{ padding: '0.875rem 1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.8)', border: '1px solid #1e293b' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                      <span style={{ fontSize: '0.68rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>Sentiment Distribution — ML Pipeline Output</span>
+                      <span style={{ fontSize: '0.68rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>Sentiment Distribution — Recency-Weighted ML Output</span>
                       <span style={{ fontSize: '0.68rem', color: '#475569' }}>{filtered.length} articles analysed</span>
                     </div>
 
