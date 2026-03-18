@@ -1024,7 +1024,7 @@ export default function Dashboard() {
 
           {/* Sidebar — Theme list */}
           <div className="sidebar">
-            <div style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.15em', color: '#475569', textTransform: 'uppercase', marginBottom: '0.75rem' }}>Macro Themes</div>
+            <div style={{ fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.12em', color: '#64748b', textTransform: 'uppercase', marginBottom: '0.75rem', borderBottom: '1px solid #1e293b', paddingBottom: '0.5rem' }}>Macro Themes</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               {loading ? Array(5).fill(0).map((_, i) => (
                 <div key={i} style={{ padding: '0.875rem', borderRadius: '12px', background: 'rgba(15,23,42,0.8)', border: '1px solid #1e293b' }}>
@@ -1042,15 +1042,15 @@ export default function Dashboard() {
                 const themeSentColor = sentInfo.color
                 return (
                   <button key={theme.id} onClick={() => setSelectedTheme(theme)} style={{ width: '100%', textAlign: 'left', padding: '0.875rem', borderRadius: '12px', cursor: 'pointer', background: isSelected ? '#1e1b4b' : 'rgba(15,23,42,0.8)', border: isSelected ? '1px solid #7c3aed' : '1px solid #1e293b' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                      <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '0.15rem 0.55rem', borderRadius: '999px', background: cfg.bg, color: cfg.color }}>{cfg.label}</span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <span style={{ fontSize: '0.62rem', color: themeSentColor, fontWeight: 600 }}>{themeSentLabel}</span>
-                        <span style={{ fontSize: '0.68rem', color: '#475569' }}>{themeArticles.length || theme.article_count}</span>
-                        <button onClick={e => { e.stopPropagation(); fetchDebug(theme.name) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#475569', padding: 0, display: 'flex' }} title="Why this status?"><Info size={11} /></button>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.18rem 0.6rem', borderRadius: '999px', background: cfg.bg, color: cfg.color, letterSpacing: '0.04em' }}>{cfg.label}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <span style={{ fontSize: '0.7rem', color: themeSentColor, fontWeight: 700 }}>{themeSentLabel}</span>
+                        <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 500 }}>{themeArticles.length || theme.article_count}</span>
+                        <button onClick={e => { e.stopPropagation(); fetchDebug(theme.name) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#475569', padding: 0, display: 'flex' }} title="Why this status?"><Info size={12} /></button>
                       </div>
                     </div>
-                    <p style={{ fontSize: '0.82rem', fontWeight: 500, color: '#e2e8f0', margin: '0 0 0.5rem' }}>{theme.name}</p>
+                    <p style={{ fontSize: '0.88rem', fontWeight: 600, color: '#f1f5f9', margin: '0 0 0.5rem', lineHeight: 1.3 }}>{theme.name}</p>
                     {(sparklines[theme.name] || []).length > 1 && <Sparkline data={sparklines[theme.name]} color={cfg.color} />}
                   </button>
                 )
@@ -1072,9 +1072,9 @@ export default function Dashboard() {
                     { label: 'Z-Score',         value: selectedTheme.trend_score?.toFixed(2) ?? '—', sub: (STATUS[selectedTheme.status] || STATUS.neutral).label + ' trend', color: (STATUS[selectedTheme.status] || STATUS.neutral).color },
                   ].map(s => (
                     <div key={s.label} style={{ padding: '0.75rem 1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.8)', border: '1px solid #1e293b' }}>
-                      <div style={{ fontSize: '0.62rem', color: '#475569', marginBottom: '0.2rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{s.label}</div>
-                      <div style={{ fontSize: '1.15rem', fontWeight: 700, color: s.color, fontFamily: 'monospace' }}>{s.value}</div>
-                      <div style={{ fontSize: '0.62rem', color: '#334155', marginTop: '0.15rem' }}>{s.sub}</div>
+                      <div style={{ fontSize: '0.65rem', color: '#64748b', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>{s.label}</div>
+                      <div style={{ fontSize: '1.2rem', fontWeight: 700, color: s.color, fontFamily: 'monospace' }}>{s.value}</div>
+                      <div style={{ fontSize: '0.68rem', color: '#475569', marginTop: '0.2rem', fontWeight: 500 }}>{s.sub}</div>
                     </div>
                   ))}
                 </div>
@@ -1116,15 +1116,15 @@ export default function Dashboard() {
                       {bearPct > 0 && <div style={{ width: bearPct + '%', background: 'linear-gradient(90deg,#f97316,#ef4444)', transition: 'width 0.6s ease' }} title={bearPct + '% Bearish'} />}
                     </div>
                     <div style={{ display: 'flex', gap: '1.25rem' }}>
-                      {[{ label:'Bullish', pct:bullPct, count:bullish, color:'#10b981' },{ label:'Neutral', pct:neutPct, count:neutral, color:'#64748b' },{ label:'Bearish', pct:bearPct, count:bearish, color:'#ef4444' }].map(item => (
-                        <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                          <div style={{ width: 8, height: 8, borderRadius: '50%', background: item.color }} />
-                          <span style={{ fontSize: '0.72rem', color: item.color, fontWeight: 600 }}>{item.pct}%</span>
-                          <span style={{ fontSize: '0.72rem', color: '#475569' }}>{item.label}</span>
-                          <span style={{ fontSize: '0.68rem', color: '#334155' }}>({item.count})</span>
+                      {[{ label:'Bullish', pct:bullPct, count:bullish, color:'#10b981' },{ label:'Neutral', pct:neutPct, count:neutral, color:'#94a3b8' },{ label:'Bearish', pct:bearPct, count:bearish, color:'#ef4444' }].map(item => (
+                        <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <div style={{ width: 9, height: 9, borderRadius: '50%', background: item.color, flexShrink: 0 }} />
+                          <span style={{ fontSize: '0.78rem', color: item.color, fontWeight: 700 }}>{item.pct}%</span>
+                          <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500 }}>{item.label}</span>
+                          <span style={{ fontSize: '0.7rem', color: '#475569' }}>({item.count})</span>
                         </div>
                       ))}
-                      <div style={{ marginLeft: 'auto', fontSize: '0.68rem', color: '#475569' }}>avg: <span style={{ color: sentColor, fontWeight: 700, fontFamily: 'monospace' }}>{avgSent.toFixed(2)}</span></div>
+                      <div style={{ marginLeft: 'auto', fontSize: '0.72rem', color: '#64748b', fontWeight: 500 }}>avg: <span style={{ color: sentColor, fontWeight: 700, fontFamily: 'monospace', fontSize: '0.75rem' }}>{avgSent.toFixed(2)}</span></div>
                     </div>
                   </div>
                 )}
@@ -1138,7 +1138,7 @@ export default function Dashboard() {
                   <div style={{ display: 'flex', gap: '0', borderRadius: '8px', overflow: 'hidden', border: '1px solid #1e293b' }}>
                     {([['feed', Newspaper, 'News Feed'], ['timeline', BarChart2, '14-Day History'], ['network', Share2, 'Correlation Network'], ['chat', MessageSquare, 'Deep Dive AI']] as const).map(([tab, Icon, label]) => (
                       <button key={tab} onClick={() => setActiveTab(tab as any)}
-                        style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.4rem 0.875rem', fontSize: '0.75rem', background: activeTab === tab ? '#7c3aed' : 'rgba(15,23,42,0.8)', color: activeTab === tab ? '#fff' : '#475569', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
+                        style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.9rem', fontSize: '0.76rem', fontWeight: activeTab === tab ? 700 : 500, background: activeTab === tab ? '#7c3aed' : 'rgba(15,23,42,0.8)', color: activeTab === tab ? '#fff' : '#94a3b8', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
                         <Icon size={12} />{label}
                       </button>
                     ))}
@@ -1193,10 +1193,10 @@ export default function Dashboard() {
                         filtered.forEach(a => { const key = (a.source?.match(/^\[(\w+)\]/)?.[1] || 'NEWS').toLowerCase().replace('_', ''); counts[key] = (counts[key] || 0) + 1 })
                         return (
                           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.75rem', padding: '0.5rem 0.75rem', background: 'rgba(15,23,42,0.6)', borderRadius: '8px', border: '1px solid #1e293b', alignItems: 'center' }}>
-                            <span style={{ fontSize: '0.65rem', color: '#475569', marginRight: '0.25rem' }}>SOURCES:</span>
+                            <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, letterSpacing: '0.06em', marginRight: '0.25rem' }}>SOURCES:</span>
                             {Object.entries(counts).map(([type, count]) => {
                               const b = SOURCE_BADGE[type] || SOURCE_BADGE.news
-                              return <span key={type} style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem', borderRadius: '999px', background: b.color + '22', color: b.color }}>{b.icon} {b.label} <strong>{count}</strong></span>
+                              return <span key={type} style={{ fontSize: '0.7rem', padding: '0.18rem 0.55rem', borderRadius: '999px', background: b.color + '28', color: b.color, fontWeight: 500 }}>{b.icon} {b.label} <strong>{count}</strong></span>
                             })}
                           </div>
                         )
