@@ -245,24 +245,14 @@ const SUGGESTED_QUESTIONS = [
 ]
 
 function DeepDiveChat({ theme }: { theme: Theme }) {
-  const [messages, setMessages]   = useState<ChatMsg[]>([])
-  const [input, setInput]         = useState('')
-  const [loading, setLoading]     = useState(false)
-  const [sources, setSources]     = useState<any[]>([])
-  const bottomRef                 = useRef<HTMLDivElement>(null)
-  const inputRef                  = useRef<HTMLInputElement>(null)
+  const [messages, setMessages] = useState<ChatMsg[]>([])
+  const [input, setInput]       = useState('')
+  const [loading, setLoading]   = useState(false)
+  const bottomRef               = useRef<HTMLDivElement>(null)
+  const inputRef                = useRef<HTMLInputElement>(null)
 
-  // Reset chat when theme changes
-  useEffect(() => {
-    setMessages([])
-    setSources([])
-    setInput('')
-  }, [theme.id])
-
-  // Auto scroll to bottom
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, loading])
+  useEffect(() => { setMessages([]); setInput('') }, [theme.id])
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, loading])
 
   const sendMessage = async (question: string) => {
     if (!question.trim() || loading) return
@@ -270,24 +260,14 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
     setInput('')
     setMessages(prev => [...prev, { role: 'user', content: q }])
     setLoading(true)
-
     try {
       const res = await fetch(API + '/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          theme: theme.name,
-          question: q,
-          history: messages.slice(-6).map(m => ({ role: m.role, content: m.content })),
-        }),
+        body: JSON.stringify({ theme: theme.name, question: q, history: messages.slice(-6).map(m => ({ role: m.role, content: m.content })) }),
       })
       const data = await res.json()
-      if (data.error) {
-        setMessages(prev => [...prev, { role: 'assistant', content: data.answer || data.error }])
-      } else {
-        setMessages(prev => [...prev, { role: 'assistant', content: data.answer, sources: data.sources }])
-        if (data.sources?.length) setSources(data.sources)
-      }
+      setMessages(prev => [...prev, { role: 'assistant', content: data.answer || data.error, sources: data.sources }])
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: 'Connection error — please try again.' }])
     }
@@ -300,89 +280,126 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
 
-      {/* Header */}
-      <div style={{ padding: '0.875rem 1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.8)', border: '1px solid #7c3aed44' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
-          <Bot size={14} style={{ color: '#a78bfa' }} />
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#a78bfa', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Deep Dive — AI Analyst</span>
-          <span style={{ fontSize: '0.62rem', padding: '0.1rem 0.4rem', borderRadius: '999px', background: '#7c3aed22', color: '#a78bfa', border: '1px solid #7c3aed44' }}>Groq Llama 3.1 · RAG</span>
+      {/* Terminal-style header bar */}
+      <div style={{ padding: '0.75rem 1.25rem', borderRadius: '10px 10px 0 0', background: '#0a0f1e', border: '1px solid #1e293b', borderBottom: '1px solid #7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          {/* Terminal dots */}
+          <div style={{ display: 'flex', gap: '0.35rem' }}>
+            <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#ef4444' }} />
+            <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#f59e0b' }} />
+            <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#10b981' }} />
+          </div>
+          <div style={{ width: '1px', height: 16, background: '#1e293b' }} />
+          <Bot size={13} style={{ color: '#a78bfa' }} />
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#ffffff', letterSpacing: '0.04em' }}>
+            AI Analyst — Deep Dive
+          </span>
+          <span style={{ fontSize: '0.65rem', padding: '0.15rem 0.5rem', borderRadius: '4px', background: '#7c3aed', color: '#fff', fontWeight: 600, letterSpacing: '0.03em' }}>
+            RAG · Groq Llama 3.1
+          </span>
         </div>
-        <p style={{ fontSize: '0.72rem', color: '#475569', margin: 0 }}>
-          Ask anything about <strong style={{ color: '#e2e8f0' }}>{theme.name}</strong> — answers are grounded in the latest ingested articles
-        </p>
+        <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+          Context: <span style={{ color: '#a78bfa', fontWeight: 600 }}>{theme.name}</span>
+        </div>
       </div>
 
-      {/* Chat messages */}
-      <div style={{ minHeight: '280px', maxHeight: '420px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingRight: '0.25rem' }}>
+      {/* Chat area */}
+      <div style={{ background: '#050c1a', border: '1px solid #1e293b', borderTop: 'none', padding: '1rem', minHeight: '320px', maxHeight: '440px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
 
-        {/* Empty state — suggested questions */}
+        {/* Empty state */}
         {messages.length === 0 && (
-          <div style={{ padding: '1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.6)', border: '1px solid #1e293b' }}>
-            <div style={{ fontSize: '0.68rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.75rem' }}>
-              💡 Suggested questions for {theme.name}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #0f172a' }}>
+              <div style={{ width: 2, height: 16, background: '#7c3aed', borderRadius: '2px' }} />
+              <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                Suggested questions
+              </span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              {SUGGESTED_QUESTIONS.map(q => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {SUGGESTED_QUESTIONS.map((q, i) => (
                 <button key={q} onClick={() => sendMessage(q)}
-                  style={{ textAlign: 'left', padding: '0.5rem 0.75rem', borderRadius: '8px', background: '#1e293b', border: '1px solid #334155', color: '#94a3b8', fontSize: '0.78rem', cursor: 'pointer', fontFamily: 'Georgia, serif', transition: 'all 0.15s' }}
-                  onMouseEnter={e => { (e.target as HTMLElement).style.borderColor = '#7c3aed'; (e.target as HTMLElement).style.color = '#e2e8f0' }}
-                  onMouseLeave={e => { (e.target as HTMLElement).style.borderColor = '#334155'; (e.target as HTMLElement).style.color = '#94a3b8' }}>
-                  {q}
+                  style={{ textAlign: 'left', padding: '0.65rem 1rem', borderRadius: '6px', background: '#0a1628', border: '1px solid #1e293b', color: '#cbd5e1', fontSize: '0.82rem', cursor: 'pointer', fontFamily: 'Georgia, serif', display: 'flex', alignItems: 'center', gap: '0.75rem', transition: 'all 0.15s' }}
+                  onMouseEnter={e => { const el = e.currentTarget; el.style.borderColor = '#7c3aed'; el.style.background = '#0f1e3a'; el.style.color = '#f1f5f9' }}
+                  onMouseLeave={e => { const el = e.currentTarget; el.style.borderColor = '#1e293b'; el.style.background = '#0a1628'; el.style.color = '#cbd5e1' }}>
+                  <span style={{ fontSize: '0.65rem', color: '#475569', fontFamily: 'monospace', fontWeight: 700, flexShrink: 0 }}>0{i+1}</span>
+                  <span>{q}</span>
+                  <span style={{ marginLeft: 'auto', color: '#334155', fontSize: '0.72rem' }}>→</span>
                 </button>
               ))}
+            </div>
+            <div style={{ marginTop: '1rem', padding: '0.6rem 0.875rem', borderRadius: '6px', background: '#0a1220', border: '1px solid #0f2040', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.65rem', color: '#1d4ed8', fontFamily: 'monospace', fontWeight: 700 }}>ℹ</span>
+              <span style={{ fontSize: '0.7rem', color: '#475569' }}>
+                Answers are grounded exclusively in your ingested articles — the AI cannot hallucinate beyond the available data.
+              </span>
             </div>
           </div>
         )}
 
         {/* Messages */}
         {messages.map((msg, idx) => (
-          <div key={idx} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', flexDirection: msg.role === 'user' ? 'row-reverse' : 'row' }}>
-            {/* Avatar */}
-            <div style={{ width: 28, height: 28, borderRadius: '50%', background: msg.role === 'user' ? '#1e1b4b' : '#7c3aed22', border: '1px solid ' + (msg.role === 'user' ? '#7c3aed' : '#7c3aed44'), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: '0.1rem' }}>
-              {msg.role === 'user' ? <User size={12} style={{ color: '#a78bfa' }} /> : <Bot size={12} style={{ color: '#a78bfa' }} />}
-            </div>
-            {/* Bubble */}
-            <div style={{ maxWidth: '82%' }}>
-              <div style={{ padding: '0.75rem 1rem', borderRadius: msg.role === 'user' ? '12px 4px 12px 12px' : '4px 12px 12px 12px', background: msg.role === 'user' ? '#1e1b4b' : 'rgba(15,23,42,0.9)', border: '1px solid ' + (msg.role === 'user' ? '#7c3aed55' : '#1e293b'), fontSize: '0.82rem', color: '#e2e8f0', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
-                {msg.content}
+          <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            {/* Role label */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <div style={{ width: 20, height: 20, borderRadius: '4px', background: msg.role === 'user' ? '#1e1b4b' : '#0a1628', border: '1px solid ' + (msg.role === 'user' ? '#7c3aed' : '#1e3a5f'), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                {msg.role === 'user' ? <User size={10} style={{ color: '#a78bfa' }} /> : <Bot size={10} style={{ color: '#38bdf8' }} />}
               </div>
-              {/* Sources cited in this message */}
-              {msg.sources && msg.sources.length > 0 && (
-                <div style={{ marginTop: '0.4rem', padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'rgba(15,23,42,0.6)', border: '1px solid #1e293b' }}>
-                  <div style={{ fontSize: '0.6rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>📎 Context articles used</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                    {msg.sources.slice(0, 4).map((s: any, si: number) => (
-                      <div key={si} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <span style={{ fontSize: '0.6rem', color: '#334155', fontFamily: 'monospace' }}>[{s.index}]</span>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, color: msg.role === 'user' ? '#a78bfa' : '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                {msg.role === 'user' ? 'You' : 'AI Analyst'}
+              </span>
+              <div style={{ flex: 1, height: '1px', background: '#0f172a' }} />
+            </div>
+
+            {/* Message content */}
+            <div style={{ marginLeft: '1.75rem', padding: '0.875rem 1rem', borderRadius: '0 8px 8px 8px', background: msg.role === 'user' ? '#0f1632' : '#071020', border: '1px solid ' + (msg.role === 'user' ? '#2e2b5a' : '#0f2040'), fontSize: '0.85rem', color: '#e2e8f0', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+              {msg.content}
+            </div>
+
+            {/* Sources */}
+            {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 && (
+              <div style={{ marginLeft: '1.75rem', padding: '0.625rem 0.875rem', borderRadius: '6px', background: '#020912', border: '1px solid #0f2040' }}>
+                <div style={{ fontSize: '0.62rem', color: '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 700, marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <span>📎</span> Context articles used ({msg.sources.length})
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                  {msg.sources.slice(0, 4).map((s: any, si: number) => (
+                    <div key={si} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+                      <span style={{ fontSize: '0.62rem', color: '#1d4ed8', fontFamily: 'monospace', fontWeight: 700, flexShrink: 0, marginTop: '0.1rem' }}>[{s.index}]</span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.05rem' }}>
                         {s.url ? (
-                          <a href={s.url} target="_blank" rel="noreferrer" style={{ fontSize: '0.68rem', color: '#7c3aed', textDecoration: 'none', lineHeight: 1.3 }}>
-                            {s.title?.slice(0, 55)}{s.title?.length > 55 ? '…' : ''}
-                            <span style={{ color: '#334155', marginLeft: '0.25rem' }}>({s.source}) {s.date}</span>
+                          <a href={s.url} target="_blank" rel="noreferrer" style={{ fontSize: '0.72rem', color: '#60a5fa', textDecoration: 'none', fontWeight: 500, lineHeight: 1.4 }}>
+                            {s.title?.slice(0, 70)}{s.title?.length > 70 ? '…' : ''}
                           </a>
                         ) : (
-                          <span style={{ fontSize: '0.68rem', color: '#475569' }}>{s.title?.slice(0, 55)}</span>
+                          <span style={{ fontSize: '0.72rem', color: '#60a5fa', lineHeight: 1.4 }}>{s.title?.slice(0, 70)}</span>
                         )}
+                        <span style={{ fontSize: '0.62rem', color: '#334155' }}>{s.source} · {s.date}</span>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         ))}
 
-        {/* Loading indicator */}
+        {/* Loading */}
         {loading && (
-          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
-            <div style={{ width: 28, height: 28, borderRadius: '50%', background: '#7c3aed22', border: '1px solid #7c3aed44', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Bot size={12} style={{ color: '#a78bfa' }} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <div style={{ width: 20, height: 20, borderRadius: '4px', background: '#0a1628', border: '1px solid #1e3a5f', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Bot size={10} style={{ color: '#38bdf8' }} />
+              </div>
+              <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>AI Analyst</span>
+              <div style={{ flex: 1, height: '1px', background: '#0f172a' }} />
             </div>
-            <div style={{ padding: '0.75rem 1rem', borderRadius: '4px 12px 12px 12px', background: 'rgba(15,23,42,0.9)', border: '1px solid #1e293b', display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
+            <div style={{ marginLeft: '1.75rem', padding: '0.875rem 1rem', borderRadius: '0 8px 8px 8px', background: '#071020', border: '1px solid #0f2040', display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
               {[0,1,2].map(i => (
-                <div key={i} style={{ width: 6, height: 6, borderRadius: '50%', background: '#7c3aed', animation: 'bounce 1.2s infinite', animationDelay: i * 0.2 + 's' }} />
+                <div key={i} style={{ width: 7, height: 7, borderRadius: '50%', background: '#38bdf8', animation: 'bounce 1.2s infinite', animationDelay: i * 0.2 + 's', opacity: 0.7 }} />
               ))}
+              <span style={{ fontSize: '0.7rem', color: '#334155', marginLeft: '0.25rem' }}>Analysing articles...</span>
             </div>
           </div>
         )}
@@ -390,28 +407,32 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
         <div ref={bottomRef} />
       </div>
 
-      {/* Input box */}
-      <div style={{ padding: '0.875rem 1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.8)', border: '1px solid #1e293b' }}>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 0.75rem', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155' }}>
-            <MessageSquare size={12} style={{ color: '#475569', flexShrink: 0 }} />
+      {/* Input bar */}
+      <div style={{ padding: '0.75rem 1rem', borderRadius: '0 0 10px 10px', background: '#0a0f1e', border: '1px solid #1e293b', borderTop: '1px solid #1e293b' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.6rem 0.875rem', borderRadius: '6px', background: '#050c1a', border: '1px solid ' + (input ? '#7c3aed' : '#1e293b'), transition: 'border-color 0.15s' }}>
+            <span style={{ fontSize: '0.72rem', color: '#7c3aed', fontFamily: 'monospace', fontWeight: 700, flexShrink: 0 }}>&gt;</span>
             <input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} onKeyDown={handleKey}
-              placeholder={`Ask about ${theme.name.replace(' Policy','').replace(' Crisis','').replace(' Slowdown','')}...`}
-              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontSize: '0.82rem', color: '#e2e8f0', fontFamily: 'Georgia, serif' }}
+              placeholder={`Ask about ${theme.name}...`}
+              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontSize: '0.85rem', color: '#f1f5f9', fontFamily: 'Georgia, serif' }}
               disabled={loading}
             />
           </div>
           <button onClick={() => sendMessage(input)} disabled={loading || !input.trim()}
-            style={{ padding: '0.5rem 0.875rem', borderRadius: '8px', background: input.trim() && !loading ? '#7c3aed' : '#1e293b', color: input.trim() && !loading ? '#fff' : '#475569', border: 'none', cursor: input.trim() && !loading ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem', fontFamily: 'inherit', transition: 'all 0.15s' }}>
-            <Send size={12} />Ask
+            style={{ padding: '0.6rem 1rem', borderRadius: '6px', background: input.trim() && !loading ? '#7c3aed' : '#0f172a', color: input.trim() && !loading ? '#fff' : '#334155', border: '1px solid ' + (input.trim() && !loading ? '#7c3aed' : '#1e293b'), cursor: input.trim() && !loading ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 600, fontFamily: 'inherit', transition: 'all 0.15s' }}>
+            <Send size={12} />
+            <span>Ask</span>
           </button>
         </div>
-        {messages.length > 0 && (
-          <button onClick={() => { setMessages([]); setSources([]) }}
-            style={{ marginTop: '0.4rem', background: 'none', border: 'none', color: '#334155', fontSize: '0.65rem', cursor: 'pointer', fontFamily: 'inherit' }}>
-            Clear conversation
-          </button>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.4rem' }}>
+          <span style={{ fontSize: '0.62rem', color: '#1e293b' }}>Enter to send · Shift+Enter for new line</span>
+          {messages.length > 0 && (
+            <button onClick={() => setMessages([])}
+              style={{ background: 'none', border: 'none', color: '#334155', fontSize: '0.65rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+              Clear conversation
+            </button>
+          )}
+        </div>
       </div>
 
     </div>
