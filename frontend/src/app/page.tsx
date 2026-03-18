@@ -512,6 +512,7 @@ export default function Dashboard() {
   const [activeTab, setActiveTab]         = useState<'feed' | 'timeline' | 'network'>('feed')
   const [timelineData, setTimelineData]   = useState<TimelinePoint[]>([])
   const [themeSentiments, setThemeSentiments] = useState<Record<string, {label: string; color: string}>>({})
+  const [allTimelines, setAllTimelines]       = useState<Record<string, TimelinePoint[]>>({})
 
   const toast = useCallback((message: string, type: Toast['type'] = 'info') => {
     const id = Date.now()
@@ -564,6 +565,21 @@ export default function Dashboard() {
     setThemeSentiments(out)
   }, [])
 
+  const fetchAllTimelines = useCallback(async (themeList: Theme[]) => {
+    try {
+      const results = await Promise.all(themeList.map(async (th: Theme) => {
+        try {
+          const r = await fetch(API + '/api/themes/' + encodeURIComponent(th.name) + '/timeline')
+          const d = await r.json()
+          return [th.name, d.slice(-14).map((x: any) => ({ date: x.date, count: x.count, sentiment: parseFloat((x.sentiment || 0).toFixed(2)) }))]
+        } catch { return [th.name, []] }
+      }))
+      const out: Record<string, TimelinePoint[]> = {}
+      results.forEach(([name, data]: any) => { out[name] = data })
+      setAllTimelines(out)
+    } catch {}
+  }, [])
+
   const fetchAll = useCallback(async () => {
     setLoading(true)
     try {
@@ -579,22 +595,11 @@ export default function Dashboard() {
         setSelectedTheme((prev: Theme | null) => prev ? t.find((x: Theme) => x.id === prev.id) || t[0] : t[0])
         fetchSparklines(t)
         fetchThemeSentiments(t)
-        // Fetch all timelines for correlation network
-        Promise.all(t.map(async (th: Theme) => {
-          try {
-            const r = await fetch(API + '/api/themes/' + encodeURIComponent(th.name) + '/timeline')
-            const d = await r.json()
-            return [th.name, d.slice(-14).map((x: any) => ({ date: x.date, count: x.count, sentiment: parseFloat((x.sentiment || 0).toFixed(2)) }))]
-          } catch { return [th.name, []] }
-        })).then(results => {
-          const out: Record<string, TimelinePoint[]> = {}
-          results.forEach(([name, data]: any) => { out[name] = data })
-          setAllTimelines(out)
-        })
+        fetchAllTimelines(t)
       }
     } catch { toast('Failed to load dashboard', 'error') }
     setLoading(false)
-  }, [toast, fetchSparklines, fetchThemeSentiments])
+  }, [toast, fetchSparklines, fetchThemeSentiments, fetchAllTimelines])
 
   const fetchTimeline = useCallback(async (name: string) => {
     try {
