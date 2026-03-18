@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, Cell } from 'recharts'
-import { TrendingUp, TrendingDown, Minus, RefreshCw, AlertTriangle, Newspaper, Search, WifiOff, X, Info, BarChart2, Clock, Share2 } from 'lucide-react'
+import { TrendingUp, TrendingDown, Minus, RefreshCw, AlertTriangle, Newspaper, Search, WifiOff, X, Info, BarChart2, Clock, Share2, MessageSquare, Send, Bot, User } from 'lucide-react'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
@@ -231,6 +231,192 @@ function TimelineChart({ data, themeName }: { data: TimelinePoint[]; themeName: 
   )
 }
 
+
+
+// ── Deep Dive AI Chat (RAG) ───────────────────────────────────────────────────
+type ChatMsg = { role: 'user' | 'assistant'; content: string; sources?: any[] }
+
+const SUGGESTED_QUESTIONS = [
+  "What are the key risks for equities right now?",
+  "How is this theme affecting FX markets?",
+  "What do central banks say about this?",
+  "Which assets are most exposed to this theme?",
+  "What's the short-term outlook based on recent news?",
+]
+
+function DeepDiveChat({ theme }: { theme: Theme }) {
+  const [messages, setMessages]   = useState<ChatMsg[]>([])
+  const [input, setInput]         = useState('')
+  const [loading, setLoading]     = useState(false)
+  const [sources, setSources]     = useState<any[]>([])
+  const bottomRef                 = useRef<HTMLDivElement>(null)
+  const inputRef                  = useRef<HTMLInputElement>(null)
+
+  // Reset chat when theme changes
+  useEffect(() => {
+    setMessages([])
+    setSources([])
+    setInput('')
+  }, [theme.id])
+
+  // Auto scroll to bottom
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, loading])
+
+  const sendMessage = async (question: string) => {
+    if (!question.trim() || loading) return
+    const q = question.trim()
+    setInput('')
+    setMessages(prev => [...prev, { role: 'user', content: q }])
+    setLoading(true)
+
+    try {
+      const res = await fetch(API + '/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          theme: theme.name,
+          question: q,
+          history: messages.slice(-6).map(m => ({ role: m.role, content: m.content })),
+        }),
+      })
+      const data = await res.json()
+      if (data.error) {
+        setMessages(prev => [...prev, { role: 'assistant', content: data.answer || data.error }])
+      } else {
+        setMessages(prev => [...prev, { role: 'assistant', content: data.answer, sources: data.sources }])
+        if (data.sources?.length) setSources(data.sources)
+      }
+    } catch {
+      setMessages(prev => [...prev, { role: 'assistant', content: 'Connection error — please try again.' }])
+    }
+    setLoading(false)
+    inputRef.current?.focus()
+  }
+
+  const handleKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(input) }
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+
+      {/* Header */}
+      <div style={{ padding: '0.875rem 1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.8)', border: '1px solid #7c3aed44' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
+          <Bot size={14} style={{ color: '#a78bfa' }} />
+          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#a78bfa', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Deep Dive — AI Analyst</span>
+          <span style={{ fontSize: '0.62rem', padding: '0.1rem 0.4rem', borderRadius: '999px', background: '#7c3aed22', color: '#a78bfa', border: '1px solid #7c3aed44' }}>Groq Llama 3.1 · RAG</span>
+        </div>
+        <p style={{ fontSize: '0.72rem', color: '#475569', margin: 0 }}>
+          Ask anything about <strong style={{ color: '#e2e8f0' }}>{theme.name}</strong> — answers are grounded in the latest ingested articles
+        </p>
+      </div>
+
+      {/* Chat messages */}
+      <div style={{ minHeight: '280px', maxHeight: '420px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingRight: '0.25rem' }}>
+
+        {/* Empty state — suggested questions */}
+        {messages.length === 0 && (
+          <div style={{ padding: '1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.6)', border: '1px solid #1e293b' }}>
+            <div style={{ fontSize: '0.68rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.75rem' }}>
+              💡 Suggested questions for {theme.name}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              {SUGGESTED_QUESTIONS.map(q => (
+                <button key={q} onClick={() => sendMessage(q)}
+                  style={{ textAlign: 'left', padding: '0.5rem 0.75rem', borderRadius: '8px', background: '#1e293b', border: '1px solid #334155', color: '#94a3b8', fontSize: '0.78rem', cursor: 'pointer', fontFamily: 'Georgia, serif', transition: 'all 0.15s' }}
+                  onMouseEnter={e => { (e.target as HTMLElement).style.borderColor = '#7c3aed'; (e.target as HTMLElement).style.color = '#e2e8f0' }}
+                  onMouseLeave={e => { (e.target as HTMLElement).style.borderColor = '#334155'; (e.target as HTMLElement).style.color = '#94a3b8' }}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Messages */}
+        {messages.map((msg, idx) => (
+          <div key={idx} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', flexDirection: msg.role === 'user' ? 'row-reverse' : 'row' }}>
+            {/* Avatar */}
+            <div style={{ width: 28, height: 28, borderRadius: '50%', background: msg.role === 'user' ? '#1e1b4b' : '#7c3aed22', border: '1px solid ' + (msg.role === 'user' ? '#7c3aed' : '#7c3aed44'), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: '0.1rem' }}>
+              {msg.role === 'user' ? <User size={12} style={{ color: '#a78bfa' }} /> : <Bot size={12} style={{ color: '#a78bfa' }} />}
+            </div>
+            {/* Bubble */}
+            <div style={{ maxWidth: '82%' }}>
+              <div style={{ padding: '0.75rem 1rem', borderRadius: msg.role === 'user' ? '12px 4px 12px 12px' : '4px 12px 12px 12px', background: msg.role === 'user' ? '#1e1b4b' : 'rgba(15,23,42,0.9)', border: '1px solid ' + (msg.role === 'user' ? '#7c3aed55' : '#1e293b'), fontSize: '0.82rem', color: '#e2e8f0', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
+                {msg.content}
+              </div>
+              {/* Sources cited in this message */}
+              {msg.sources && msg.sources.length > 0 && (
+                <div style={{ marginTop: '0.4rem', padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'rgba(15,23,42,0.6)', border: '1px solid #1e293b' }}>
+                  <div style={{ fontSize: '0.6rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>📎 Context articles used</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                    {msg.sources.slice(0, 4).map((s: any, si: number) => (
+                      <div key={si} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <span style={{ fontSize: '0.6rem', color: '#334155', fontFamily: 'monospace' }}>[{s.index}]</span>
+                        {s.url ? (
+                          <a href={s.url} target="_blank" rel="noreferrer" style={{ fontSize: '0.68rem', color: '#7c3aed', textDecoration: 'none', lineHeight: 1.3 }}>
+                            {s.title?.slice(0, 55)}{s.title?.length > 55 ? '…' : ''}
+                            <span style={{ color: '#334155', marginLeft: '0.25rem' }}>({s.source}) {s.date}</span>
+                          </a>
+                        ) : (
+                          <span style={{ fontSize: '0.68rem', color: '#475569' }}>{s.title?.slice(0, 55)}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {/* Loading indicator */}
+        {loading && (
+          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
+            <div style={{ width: 28, height: 28, borderRadius: '50%', background: '#7c3aed22', border: '1px solid #7c3aed44', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Bot size={12} style={{ color: '#a78bfa' }} />
+            </div>
+            <div style={{ padding: '0.75rem 1rem', borderRadius: '4px 12px 12px 12px', background: 'rgba(15,23,42,0.9)', border: '1px solid #1e293b', display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
+              {[0,1,2].map(i => (
+                <div key={i} style={{ width: 6, height: 6, borderRadius: '50%', background: '#7c3aed', animation: 'bounce 1.2s infinite', animationDelay: i * 0.2 + 's' }} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div ref={bottomRef} />
+      </div>
+
+      {/* Input box */}
+      <div style={{ padding: '0.875rem 1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.8)', border: '1px solid #1e293b' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 0.75rem', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155' }}>
+            <MessageSquare size={12} style={{ color: '#475569', flexShrink: 0 }} />
+            <input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} onKeyDown={handleKey}
+              placeholder={`Ask about ${theme.name.replace(' Policy','').replace(' Crisis','').replace(' Slowdown','')}...`}
+              style={{ flex: 1, background: 'none', border: 'none', outline: 'none', fontSize: '0.82rem', color: '#e2e8f0', fontFamily: 'Georgia, serif' }}
+              disabled={loading}
+            />
+          </div>
+          <button onClick={() => sendMessage(input)} disabled={loading || !input.trim()}
+            style={{ padding: '0.5rem 0.875rem', borderRadius: '8px', background: input.trim() && !loading ? '#7c3aed' : '#1e293b', color: input.trim() && !loading ? '#fff' : '#475569', border: 'none', cursor: input.trim() && !loading ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem', fontFamily: 'inherit', transition: 'all 0.15s' }}>
+            <Send size={12} />Ask
+          </button>
+        </div>
+        {messages.length > 0 && (
+          <button onClick={() => { setMessages([]); setSources([]) }}
+            style={{ marginTop: '0.4rem', background: 'none', border: 'none', color: '#334155', fontSize: '0.65rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+            Clear conversation
+          </button>
+        )}
+      </div>
+
+    </div>
+  )
+}
 
 // ── Pearson Correlation Helper ───────────────────────────────────────────────
 function pearsonCorr(a: number[], b: number[]): number {
@@ -509,7 +695,7 @@ export default function Dashboard() {
   const [showDebug, setShowDebug]         = useState(false)
   const [genRisks, setGenRisks]           = useState(false)
   const [riskSource, setRiskSource]       = useState<'groq-ai' | 'static' | null>(null)
-  const [activeTab, setActiveTab]         = useState<'feed' | 'timeline' | 'network'>('feed')
+  const [activeTab, setActiveTab]         = useState<'feed' | 'timeline' | 'network' | 'chat'>('feed')
   const [timelineData, setTimelineData]   = useState<TimelinePoint[]>([])
   const [themeSentiments, setThemeSentiments] = useState<Record<string, {label: string; color: string}>>({})
   const [allTimelines, setAllTimelines]       = useState<Record<string, TimelinePoint[]>>({})
@@ -929,7 +1115,7 @@ export default function Dashboard() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                   <div style={{ display: 'flex', gap: '0', borderRadius: '8px', overflow: 'hidden', border: '1px solid #1e293b' }}>
-                    {([['feed', Newspaper, 'News Feed'], ['timeline', BarChart2, '14-Day History'], ['network', Share2, 'Correlation Network']] as const).map(([tab, Icon, label]) => (
+                    {([['feed', Newspaper, 'News Feed'], ['timeline', BarChart2, '14-Day History'], ['network', Share2, 'Correlation Network'], ['chat', MessageSquare, 'Deep Dive AI']] as const).map(([tab, Icon, label]) => (
                       <button key={tab} onClick={() => setActiveTab(tab as any)}
                         style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.4rem 0.875rem', fontSize: '0.75rem', background: activeTab === tab ? '#7c3aed' : 'rgba(15,23,42,0.8)', color: activeTab === tab ? '#fff' : '#475569', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
                         <Icon size={12} />{label}
@@ -949,6 +1135,9 @@ export default function Dashboard() {
 
                 {/* Correlation Network Tab */}
                 {activeTab === 'network' && <CorrelationNetwork themes={themes} allTimelines={allTimelines} articles={articles} onThemeClick={(name) => { const t = themes.find(th => th.name === name); if (t) { setSelectedTheme(t); setActiveTab('feed') } }} />}
+
+                {/* Deep Dive AI Chat Tab */}
+                {activeTab === 'chat' && selectedTheme && <DeepDiveChat theme={selectedTheme} />}
 
                 {/* Feed Tab */}
                 {activeTab === 'feed' && (
