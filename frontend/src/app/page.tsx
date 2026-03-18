@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, Cell } from 'recharts'
-import { TrendingUp, TrendingDown, Minus, RefreshCw, AlertTriangle, Newspaper, Search, WifiOff, X, Info, BarChart2, Clock } from 'lucide-react'
+import { TrendingUp, TrendingDown, Minus, RefreshCw, AlertTriangle, Newspaper, Search, WifiOff, X, Info, BarChart2, Clock, Share2 } from 'lucide-react'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
@@ -231,6 +231,267 @@ function TimelineChart({ data, themeName }: { data: TimelinePoint[]; themeName: 
   )
 }
 
+
+// ── Pearson Correlation Helper ───────────────────────────────────────────────
+function pearsonCorr(a: number[], b: number[]): number {
+  const n = Math.min(a.length, b.length)
+  if (n < 2) return 0
+  const ax = a.slice(-n), bx = b.slice(-n)
+  const ma = ax.reduce((s, v) => s + v, 0) / n
+  const mb = bx.reduce((s, v) => s + v, 0) / n
+  const num = ax.reduce((s, v, i) => s + (v - ma) * (bx[i] - mb), 0)
+  const da  = Math.sqrt(ax.reduce((s, v) => s + (v - ma) ** 2, 0))
+  const db  = Math.sqrt(bx.reduce((s, v) => s + (v - mb) ** 2, 0))
+  if (da === 0 || db === 0) return 0
+  return parseFloat((num / (da * db)).toFixed(3))
+}
+
+// ── Correlation Network Graph ─────────────────────────────────────────────────
+function CorrelationNetwork({ themes, allTimelines, articles, onThemeClick }: {
+  themes: Theme[]
+  allTimelines: Record<string, TimelinePoint[]>
+  articles: Article[]
+  onThemeClick: (name: string) => void
+}) {
+  const svgRef = useRef<SVGSVGElement>(null)
+  const [tooltip, setTooltip] = useState<{ x: number; y: number; text: string } | null>(null)
+  const [hoveredNode, setHoveredNode] = useState<string | null>(null)
+  const [hoveredEdge, setHoveredEdge] = useState<string | null>(null)
+
+  // Build correlation matrix
+  const themeNames = themes.map(t => t.name)
+  const edges: { source: string; target: string; corr: number; strength: number }[] = []
+
+  for (let i = 0; i < themeNames.length; i++) {
+    for (let j = i + 1; j < themeNames.length; j++) {
+      const a = (allTimelines[themeNames[i]] || []).map(d => d.sentiment)
+      const b = (allTimelines[themeNames[j]] || []).map(d => d.sentiment)
+      const corr = pearsonCorr(a, b)
+      if (Math.abs(corr) > 0.15) {
+        edges.push({ source: themeNames[i], target: themeNames[j], corr, strength: Math.abs(corr) })
+      }
+    }
+  }
+
+  // Force-directed layout — fixed positions in a pentagon
+  const W = 620, H = 380
+  const cx = W / 2, cy = H / 2, r = 130
+  const positions: Record<string, { x: number; y: number }> = {}
+  themeNames.forEach((name, i) => {
+    const angle = (i / themeNames.length) * 2 * Math.PI - Math.PI / 2
+    positions[name] = { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) }
+  })
+
+  const STATUS_COLORS: Record<string, string> = { hot: '#ef4444', cool: '#3b82f6', neutral: '#94a3b8' }
+
+  // Compute theme sentiment from articles
+  const getThemeSentAvg = (name: string) => {
+    const arts = articles.filter(a => a.theme === name)
+    if (!arts.length) return 0
+    return arts.reduce((s, a) => s + a.sentiment, 0) / arts.length
+  }
+
+  const shortName = (name: string) => name.replace(' Economic Slowdown','').replace(' Energy Crisis','').replace(' Policy','').replace(' Pressure','').replace(' Inflation','Inflation')
+
+  if (!themes.length) return (
+    <div style={{ padding: '3rem', textAlign: 'center', color: '#475569', fontSize: '0.82rem' }}>
+      Loading correlation data...
+    </div>
+  )
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      {/* Header */}
+      <div style={{ padding: '0.875rem 1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.8)', border: '1px solid #1e293b' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
+          <div>
+            <div style={{ fontSize: '0.68rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>
+              🔗 Macro Theme Correlation Network
+            </div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.2rem' }}>
+              Pearson correlation of 14-day sentiment series · Click any node to explore theme
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.65rem' }}>
+            {[['#10b981','Strong positive (>0.6)'],['#f59e0b','Moderate (0.3–0.6)'],['#ef444488','Negative correlation']].map(([c, l]) => (
+              <div key={l} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                <div style={{ width: 20, height: 3, background: c, borderRadius: '2px' }} />
+                <span style={{ color: '#475569' }}>{l}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* SVG Network */}
+        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
+          <svg ref={svgRef} width={W} height={H} style={{ overflow: 'visible' }}>
+            <defs>
+              {/* Glow filters */}
+              <filter id="glow-red"><feGaussianBlur stdDeviation="4" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="glow-blue"><feGaussianBlur stdDeviation="4" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="glow-purple"><feGaussianBlur stdDeviation="6" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+
+            {/* Edges */}
+            {edges.map(edge => {
+              const s = positions[edge.source], t = positions[edge.target]
+              if (!s || !t) return null
+              const isPos   = edge.corr > 0
+              const isStrong = edge.strength > 0.6
+              const isMed   = edge.strength > 0.3
+              const color   = isPos ? (isStrong ? '#10b981' : '#f59e0b') : '#ef4444'
+              const opacity = hoveredNode ? (hoveredNode === edge.source || hoveredNode === edge.target ? 1 : 0.08) : (hoveredEdge === edge.source + edge.target ? 1 : 0.5)
+              const strokeW = isStrong ? 3.5 : isMed ? 2 : 1.2
+              const edgeKey = edge.source + edge.target
+              return (
+                <g key={edgeKey}>
+                  {/* Invisible thick hit area */}
+                  <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} stroke="transparent" strokeWidth={16}
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={e => { setHoveredEdge(edgeKey); setTooltip({ x: (s.x+t.x)/2, y: (s.y+t.y)/2 - 12, text: `${edge.source.split(' ')[0]} ↔ ${edge.target.split(' ')[0]}: ${edge.corr > 0 ? '+' : ''}${edge.corr.toFixed(2)} ${isPos ? '(moves together)' : '(inverse)'}` }) }}
+                    onMouseLeave={() => { setHoveredEdge(null); setTooltip(null) }}
+                  />
+                  <line x1={s.x} y1={s.y} x2={t.x} y2={t.y}
+                    stroke={color} strokeWidth={strokeW} opacity={opacity}
+                    strokeDasharray={isPos ? 'none' : '6 3'}
+                    style={{ pointerEvents: 'none', transition: 'opacity 0.2s' }}
+                  />
+                  {/* Correlation label on strong edges */}
+                  {isStrong && (
+                    <text x={(s.x+t.x)/2} y={(s.y+t.y)/2 - 6} textAnchor="middle"
+                      style={{ fontSize: '9px', fill: color, fontFamily: 'monospace', pointerEvents: 'none', opacity }}>
+                      {edge.corr > 0 ? '+' : ''}{edge.corr.toFixed(2)}
+                    </text>
+                  )}
+                </g>
+              )
+            })}
+
+            {/* Nodes */}
+            {themeNames.map(name => {
+              const pos = positions[name]
+              if (!pos) return null
+              const theme     = themes.find(t => t.name === name)
+              const status    = theme?.status || 'neutral'
+              const nodeColor = STATUS_COLORS[status] || '#94a3b8'
+              const sentAvg   = getThemeSentAvg(name)
+              const isHovered = hoveredNode === name
+              const connEdges = edges.filter(e => e.source === name || e.target === name)
+              const nodeR     = 32 + Math.min(theme?.article_count || 0, 20)
+
+              return (
+                <g key={name} style={{ cursor: 'pointer' }}
+                  onClick={() => onThemeClick(name)}
+                  onMouseEnter={() => { setHoveredNode(name); setTooltip({ x: pos.x, y: pos.y - nodeR - 10, text: `${name} · ${connEdges.length} correlations · avg sentiment ${sentAvg.toFixed(2)}` }) }}
+                  onMouseLeave={() => { setHoveredNode(null); setTooltip(null) }}>
+                  {/* Outer glow ring */}
+                  <circle cx={pos.x} cy={pos.y} r={nodeR + 8}
+                    fill="none" stroke={nodeColor} strokeWidth={1}
+                    opacity={isHovered ? 0.4 : 0.12}
+                    style={{ transition: 'opacity 0.2s' }}
+                  />
+                  {/* Main node */}
+                  <circle cx={pos.x} cy={pos.y} r={nodeR}
+                    fill={`${nodeColor}22`}
+                    stroke={nodeColor} strokeWidth={isHovered ? 2.5 : 1.5}
+                    filter={isHovered ? 'url(#glow-purple)' : undefined}
+                    style={{ transition: 'all 0.2s' }}
+                  />
+                  {/* Sentiment fill arc — visual indicator */}
+                  {sentAvg !== 0 && (
+                    <circle cx={pos.x} cy={pos.y} r={nodeR * 0.55}
+                      fill={sentAvg < -0.1 ? '#ef444433' : sentAvg > 0.1 ? '#10b98133' : '#94a3b822'}
+                      stroke="none"
+                    />
+                  )}
+                  {/* Status badge */}
+                  <rect x={pos.x - 18} y={pos.y - nodeR - 1} width={36} height={14} rx={7}
+                    fill={nodeColor} opacity={0.9}
+                  />
+                  <text x={pos.x} y={pos.y - nodeR + 10} textAnchor="middle"
+                    style={{ fontSize: '7px', fill: '#fff', fontWeight: 700, fontFamily: 'monospace', pointerEvents: 'none' }}>
+                    {status.toUpperCase()}
+                  </text>
+                  {/* Theme short name */}
+                  <text x={pos.x} y={pos.y - 6} textAnchor="middle"
+                    style={{ fontSize: '10px', fill: '#e2e8f0', fontWeight: 700, fontFamily: 'Georgia, serif', pointerEvents: 'none' }}>
+                    {shortName(name).split(' ')[0]}
+                  </text>
+                  <text x={pos.x} y={pos.y + 8} textAnchor="middle"
+                    style={{ fontSize: '10px', fill: '#e2e8f0', fontFamily: 'Georgia, serif', pointerEvents: 'none' }}>
+                    {shortName(name).split(' ').slice(1).join(' ')}
+                  </text>
+                  {/* Sentiment score */}
+                  <text x={pos.x} y={pos.y + 22} textAnchor="middle"
+                    style={{ fontSize: '9px', fill: sentAvg < -0.1 ? '#ef4444' : sentAvg > 0.1 ? '#10b981' : '#64748b', fontFamily: 'monospace', pointerEvents: 'none' }}>
+                    {sentAvg > 0 ? '+' : ''}{sentAvg.toFixed(2)}
+                  </text>
+                </g>
+              )
+            })}
+
+            {/* Tooltip */}
+            {tooltip && (
+              <g style={{ pointerEvents: 'none' }}>
+                <rect x={tooltip.x - 120} y={tooltip.y - 18} width={240} height={22} rx={6}
+                  fill="#0f1729" stroke="#334155" strokeWidth={1} opacity={0.95} />
+                <text x={tooltip.x} y={tooltip.y - 3} textAnchor="middle"
+                  style={{ fontSize: '10px', fill: '#e2e8f0', fontFamily: 'Georgia, serif' }}>
+                  {tooltip.text}
+                </text>
+              </g>
+            )}
+          </svg>
+        </div>
+      </div>
+
+      {/* Correlation table */}
+      <div style={{ padding: '0.875rem 1rem', borderRadius: '10px', background: 'rgba(15,23,42,0.8)', border: '1px solid #1e293b' }}>
+        <div style={{ fontSize: '0.68rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700, marginBottom: '0.75rem' }}>
+          Correlation Matrix — 14-Day Sentiment Series
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.72rem' }}>
+            <thead>
+              <tr>
+                <th style={{ padding: '0.35rem 0.5rem', textAlign: 'left', color: '#475569', fontWeight: 600 }}>Theme</th>
+                {themeNames.map(n => (
+                  <th key={n} style={{ padding: '0.35rem 0.5rem', textAlign: 'center', color: '#475569', fontWeight: 600, fontSize: '0.65rem' }}>
+                    {shortName(n).split(' ')[0]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {themeNames.map(row => (
+                <tr key={row}>
+                  <td style={{ padding: '0.35rem 0.5rem', color: '#94a3b8', fontWeight: 500, whiteSpace: 'nowrap' }}>{shortName(row)}</td>
+                  {themeNames.map(col => {
+                    if (row === col) return <td key={col} style={{ padding: '0.35rem 0.5rem', textAlign: 'center', color: '#334155', fontFamily: 'monospace' }}>—</td>
+                    const a = (allTimelines[row] || []).map(d => d.sentiment)
+                    const b = (allTimelines[col] || []).map(d => d.sentiment)
+                    const corr = pearsonCorr(a, b)
+                    const bg = corr > 0.6 ? '#10b98133' : corr > 0.3 ? '#f59e0b22' : corr < -0.3 ? '#ef444422' : 'transparent'
+                    const col2 = corr > 0.3 ? '#10b981' : corr < -0.3 ? '#ef4444' : '#475569'
+                    return (
+                      <td key={col} style={{ padding: '0.35rem 0.5rem', textAlign: 'center', background: bg, borderRadius: '4px', color: col2, fontFamily: 'monospace', fontWeight: Math.abs(corr) > 0.3 ? 700 : 400 }}>
+                        {corr > 0 ? '+' : ''}{corr.toFixed(2)}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div style={{ marginTop: '0.6rem', fontSize: '0.62rem', color: '#334155' }}>
+          Pearson r coefficient · Green = themes move together · Red = inverse relationship · Computed from daily sentiment averages
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const [themes, setThemes]               = useState<Theme[]>([])
@@ -248,7 +509,7 @@ export default function Dashboard() {
   const [showDebug, setShowDebug]         = useState(false)
   const [genRisks, setGenRisks]           = useState(false)
   const [riskSource, setRiskSource]       = useState<'groq-ai' | 'static' | null>(null)
-  const [activeTab, setActiveTab]         = useState<'feed' | 'timeline'>('feed')
+  const [activeTab, setActiveTab]         = useState<'feed' | 'timeline' | 'network'>('feed')
   const [timelineData, setTimelineData]   = useState<TimelinePoint[]>([])
   const [themeSentiments, setThemeSentiments] = useState<Record<string, {label: string; color: string}>>({})
 
@@ -318,6 +579,18 @@ export default function Dashboard() {
         setSelectedTheme((prev: Theme | null) => prev ? t.find((x: Theme) => x.id === prev.id) || t[0] : t[0])
         fetchSparklines(t)
         fetchThemeSentiments(t)
+        // Fetch all timelines for correlation network
+        Promise.all(t.map(async (th: Theme) => {
+          try {
+            const r = await fetch(API + '/api/themes/' + encodeURIComponent(th.name) + '/timeline')
+            const d = await r.json()
+            return [th.name, d.slice(-14).map((x: any) => ({ date: x.date, count: x.count, sentiment: parseFloat((x.sentiment || 0).toFixed(2)) }))]
+          } catch { return [th.name, []] }
+        })).then(results => {
+          const out: Record<string, TimelinePoint[]> = {}
+          results.forEach(([name, data]: any) => { out[name] = data })
+          setAllTimelines(out)
+        })
       }
     } catch { toast('Failed to load dashboard', 'error') }
     setLoading(false)
@@ -651,7 +924,7 @@ export default function Dashboard() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                   <div style={{ display: 'flex', gap: '0', borderRadius: '8px', overflow: 'hidden', border: '1px solid #1e293b' }}>
-                    {([['feed', Newspaper, 'News Feed'], ['timeline', BarChart2, '14-Day History']] as const).map(([tab, Icon, label]) => (
+                    {([['feed', Newspaper, 'News Feed'], ['timeline', BarChart2, '14-Day History'], ['network', Share2, 'Correlation Network']] as const).map(([tab, Icon, label]) => (
                       <button key={tab} onClick={() => setActiveTab(tab as any)}
                         style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.4rem 0.875rem', fontSize: '0.75rem', background: activeTab === tab ? '#7c3aed' : 'rgba(15,23,42,0.8)', color: activeTab === tab ? '#fff' : '#475569', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
                         <Icon size={12} />{label}
@@ -668,6 +941,9 @@ export default function Dashboard() {
 
                 {/* Timeline Tab */}
                 {activeTab === 'timeline' && <TimelineChart data={timelineData} themeName={selectedTheme?.name || ''} />}
+
+                {/* Correlation Network Tab */}
+                {activeTab === 'network' && <CorrelationNetwork themes={themes} allTimelines={allTimelines} articles={articles} onThemeClick={(name) => { const t = themes.find(th => th.name === name); if (t) { setSelectedTheme(t); setActiveTab('feed') } }} />}
 
                 {/* Feed Tab */}
                 {activeTab === 'feed' && (
