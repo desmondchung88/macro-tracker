@@ -1,10 +1,10 @@
 import os, httpx, asyncio, xml.etree.ElementTree as ET
+from app.sentiment_engine import finbert_score, finbert_score_sync, get_sentiment_method
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, BackgroundTasks
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Article, Theme
-import re
 
 router = APIRouter()
 
@@ -154,39 +154,55 @@ SOURCE_TIER = {
     "_default": 5,
 }
 
-BEARISH_WORDS = [
-    # Market language
-    "selloff", "sell-off", "crash", "plunge", "tumble", "slump", "rout",
-    "bearish", "bear market", "downgrade", "downside", "underperform",
+# Weighted bearish terms: (term, weight)
+BEARISH_WEIGHTED = [
+    # Market crashes — strongest signal
+    ("crashes", 0.5), ("crash", 0.4), ("market crash", 0.6), ("dow crashes", 0.6),
+    ("selloff", 0.4), ("sell-off", 0.4), ("plunge", 0.4), ("tumble", 0.35),
+    ("slump", 0.3), ("rout", 0.4), ("meltdown", 0.5),
+    ("bearish", 0.35), ("bear market", 0.5), ("downgrade", 0.3), ("downside", 0.2),
+    # Inflation spike — bearish for consumers/equities
+    ("quickest jump", 0.4), ("fastest rise", 0.4), ("prices surge", 0.4),
+    ("inflation surge", 0.5), ("prices soar", 0.4), ("cost of living rises", 0.4),
+    ("sticky inflation", 0.4), ("inflation sticky", 0.4),
+    # Tariff / trade pain
+    ("tariff", 0.25), ("tariffs", 0.25), ("trade war", 0.4),
+    ("raised retail prices", 0.4), ("gradual raise", 0.3), ("consumer squeezed", 0.4),
     # Economic stress
-    "recession", "contraction", "slowdown", "stagflation", "deflation",
-    "crisis", "collapse", "default", "contagion", "bubble", "headwinds",
+    ("recession", 0.4), ("contraction", 0.35), ("slowdown", 0.25), ("stagflation", 0.5),
+    ("crisis", 0.3), ("collapse", 0.4), ("default", 0.35), ("contagion", 0.4),
     # Negative momentum
-    "fall", "drop", "decline", "slide", "sink", "dip", "retreat",
+    ("fall", 0.2), ("drop", 0.2), ("decline", 0.2), ("slide", 0.2),
+    ("sink", 0.25), ("dip", 0.15), ("retreat", 0.2),
     # Risk language
-    "risk", "fear", "concern", "warn", "warning", "threat", "threatens",
-    "volatile", "volatility", "uncertainty", "uncertain", "instability",
-    "pressure", "stress", "strain", "burden", "squeeze", "struggle",
+    ("risk", 0.1), ("fear", 0.2), ("concern", 0.15), ("warn", 0.2),
+    ("warning", 0.2), ("threat", 0.2), ("threatens", 0.25),
+    ("volatile", 0.2), ("volatility", 0.2), ("uncertainty", 0.15),
+    ("pressure", 0.15), ("stress", 0.2), ("squeeze", 0.2),
     # Conflict / macro shock
-    "war", "conflict", "sanction", "tariff", "trade war", "escalat",
-    "looms", "roils", "rattles", "shocks", "disruption", "shortage",
-    # Rate / inflation pain (Note: standalone 'inflation' is context-dependent, handled in regex)
-    "hawkish", "overheat", "inflationary",
+    ("war", 0.25), ("conflict", 0.2), ("sanction", 0.3), ("escalat", 0.25),
+    ("looms", 0.25), ("roils", 0.3), ("disruption", 0.2), ("shortage", 0.25),
+    # Rate pain
+    ("hike", 0.25), ("tighten", 0.25), ("hawkish", 0.3), ("higher for longer", 0.4),
+    ("overheat", 0.3), ("inflationary", 0.25),
 ]
+BEARISH_WORDS = [w for w, _ in BEARISH_WEIGHTED]  # backward compat
 
-BULLISH_WORDS = [
-    # Rate / policy relief
-    "cut", "ease", "easing", "dovish", "pause", "pivot", "relief", "stimulus",
-    # Economic strength
-    "growth", "recovery", "rebound", "expansion", "resilient", "resilience",
-    "strong", "strength", "robust", "solid", "beat", "outperform", "tailwinds",
-    # Market positivity
-    "rally", "gain", "gains", "rise", "climb", "advance",
-    "bull", "bullish", "upgrade", "upside", "optimism", "optimistic",
-    # Stabilisation
-    "stabilise", "stabilize", "stabilising", "stabilizing",
-    "improve", "improving", "improvement", "boost", "lifted",
+BULLISH_WEIGHTED = [
+    ("cut", 0.3), ("rate cut", 0.4), ("ease", 0.25), ("easing", 0.3),
+    ("dovish", 0.35), ("pause", 0.2), ("pivot", 0.3), ("relief", 0.25),
+    ("growth", 0.2), ("recovery", 0.3), ("rebound", 0.3), ("expansion", 0.25),
+    ("resilient", 0.25), ("resilience", 0.25), ("strong", 0.2), ("robust", 0.2),
+    ("beat expectations", 0.4), ("beats expectations", 0.4),
+    ("trade surplus", 0.3), ("record exports", 0.35), ("record high", 0.3),
+    ("rally", 0.3), ("gain", 0.2), ("gains", 0.2), ("advance", 0.2),
+    ("outperform", 0.3), ("bullish", 0.35), ("upgrade", 0.3), ("optimism", 0.25),
+    ("stabilise", 0.2), ("stabilize", 0.2), ("improve", 0.2), ("boost", 0.25),
+    ("cooling", 0.3), ("moderat", 0.25),
+    ("rebound", 0.3), ("lifted", 0.2), ("outperform", 0.3),
+    # Mixed headlines: if "crash" is followed by "rebound/recovery" — net neutral, handled below
 ]
+BULLISH_WORDS = [w for w, _ in BULLISH_WEIGHTED]  # backward compat
 
 # ── Source quality control ───────────────────────────────────────────────────
 # Whitelisted domains — professional, institutional-grade sources only
@@ -286,15 +302,32 @@ NON_MACRO_BLOCKLIST = [
     "iphone", "android", "app store", "software update", "cybersecurity breach",
     # Real estate micro
     "home listing", "mortgage rate today", "zillow", "redfin",
+    # Religion / culture / lifestyle — not macro
+    "ramadan", "mosque", "church", "temple", "prayer", "pilgrimage", "mecca", "hajj",
+    "eid", "diwali", "christmas", "easter", "hanukkah", "religious", "archbishop",
+    "pope", "cardinal", "bishop", "imam", "rabbi", "sermon",
+    # Human interest / non-financial
+    "mark end of", "marks end of", "celebration", "festival", "parade",
+    "wedding", "funeral", "obituary", "anniversary", "birthday",
+    # Crime / courts (unless financial crime)
+    "murder", "shooting", "stabbing", "arrested for", "convicted of",
+    "sentenced to", "pleaded guilty to", "assault",
+    # Science / environment (unless macro-relevant)
+    "climate change protest", "earthquake", "hurricane", "tornado", "wildfire",
+    "asteroid", "space mission", "nasa", "species discovered",
+    # Sports
+    "world cup", "olympics", "championship", "tournament", "league title",
+    "match result", "grand prix", "formula one race",
 ]
 
 # Require these minimum scores per theme to avoid weak matches
+# Title match = 3pts, body match = 1pt — score of 3 means at least 1 title keyword hit
 THEME_MIN_SCORES = {
-    "Federal Reserve Policy": 2,   # must match at least 2 keywords OR 1 in title
-    "US Inflation": 2,
-    "China Economic Slowdown": 2,
-    "European Energy Crisis": 2,
-    "EM Currency Pressure": 2,
+    "Federal Reserve Policy": 3,
+    "US Inflation": 3,
+    "China Economic Slowdown": 3,
+    "European Energy Crisis": 3,
+    "EM Currency Pressure": 3,
 }
 
 def classify_theme(title: str, content: str) -> str:
@@ -339,55 +372,38 @@ def classify_theme(title: str, content: str) -> str:
 def score_sentiment(title: str, content: str) -> float:
     title_lower = title.lower()
     text = (title + " " + (content or "")).lower()
+
+    # Use weighted terms — title hits score 2x content hits
     score = 0.0
+    for term, weight in BEARISH_WEIGHTED:
+        if term in title_lower:
+            score -= weight * 2
+        elif term in text:
+            score -= weight
 
-    # 1. Base Keyword Scoring (using your expanded lists)
-    score += sum(-0.15 for w in BEARISH_WORDS if w in text)
-    score += sum(0.15 for w in BULLISH_WORDS if w in text)
+    for term, weight in BULLISH_WEIGHTED:
+        if term in title_lower:
+            score += weight * 2
+        elif term in text:
+            score += weight
 
-    # 2. MACRO-ECONOMIC PHRASE MATCHING (The Game Changer)
-    # These catch the "dry" facts that are inherently bearish/bullish for markets
-    macro_bearish_patterns = [
-        r"prices (jump|surge|rise|rose|climb)", r"quickest jump", r"tariffs raise", 
-        r"cost of living", r"inflationary pressure", r"yields (spike|surge|jump)",
-        r"bonds (plunge|selloff|rout)", r"market (crash|tumble|rout)",
-        r"higher for longer", r"sticky inflation", r"consumer squeeze",
-        r"rate hike", r"rates higher", r"spending slows", r"supply chain disruption"
-    ]
-    
-    macro_bullish_patterns = [
-        r"inflation (cools|drops|falls|eases)", r"soft landing", r"rate cut",
-        r"dovish pivot", r"beats expectations", r"growth accelerates",
-        r"consumer resilience", r"prices (fall|drop|ease)"
-    ]
+    # Sensationalist headlines
+    score += sum(-0.4 for w in SENSATIONAL_BEARISH if w in title_lower)
 
-    for pattern in macro_bearish_patterns:
-        if re.search(pattern, text):
-            score -= 0.35  # Heavy weight for macro events
+    # Geopolitical risk in title
+    geo_risk = ["crashes", "war", "conflict", "blitz", "lawfare", "dominance",
+                "missile", "nuclear", "aggression", "creeping", "rivalry"]
+    score += sum(-0.3 for w in geo_risk if w in title_lower)
 
-    for pattern in macro_bullish_patterns:
-        if re.search(pattern, text):
-            score += 0.35  # Heavy weight for macro events
+    # Inflation spike phrases — bearish regardless of other signals
+    inflation_spike = ["quickest jump", "fastest rise", "prices surge", "prices soar",
+                       "highest in", "multi-year high", "decades high"]
+    score += sum(-0.4 for w in inflation_spike if w in text)
 
-    # 3. Sensationalist headlines in title are strongly bearish
-    score += sum(-0.3 for w in SENSATIONAL_BEARISH if w in title_lower)
-    
-    # 4. Geopolitical risk language — bearish for markets
-    geo_risk = ["war", "conflict", "military", "sanctions", "dominance", "blitz",
-                "lawfare", "tension", "rivalry", "bide its time", "hide its strength",
-                "creeping", "aggression", "threat", "missile", "nuclear"]
-    score += sum(-0.2 for w in geo_risk if w in text)
-    
-    # 5. Explicit bullish signals
-    bullish_signals = ["beat expectations", "surges to record", "relieved", "signals ending",
-                       "trade surplus", "sharply beat", "highest on record"]
-    score += sum(0.25 for w in bullish_signals if w in text)
-    
-    # 6. Punctuation signals: "?" + "!" in title = uncertainty/alarm
-    if title.count("?") >= 1 and title.count("!") >= 1:
-        score -= 0.2
+    # Mixed headline penalty: crash + rebound = less bearish
+    if "crash" in title_lower and any(w in title_lower for w in ["rebound", "recovery", "outperform"]):
+        score += 0.2  # partially offset
 
-    # Return clamped score between -1.0 and 1.0
     return max(-1.0, min(1.0, round(score, 2)))
 
 import re as _re
@@ -439,7 +455,7 @@ def get_source_tier(source: str) -> int:
             return tier
     return SOURCE_TIER["_default"]
 
-def save_article(db: Session, title: str, content: str, source: str,
+async def await save_article(db: Session, title: str, content: str, source: str,
                  url: str, published_at, source_type: str = "news") -> bool:
     if not title or title == "[Removed]" or len(title) < 10:
         return False
@@ -472,7 +488,7 @@ def save_article(db: Session, title: str, content: str, source: str,
         if sim > 0.85:  # 85% similarity = near-duplicate
             return False
 
-    sentiment = score_sentiment(title, content or "")
+    sentiment, sent_method = await finbert_score(title, content or "")
     tier = get_source_tier(source)
 
     db.add(Article(
@@ -521,12 +537,12 @@ def parse_rss_items(xml_text: str, source_name: str, source_type: str, db: Sessi
             )
             # Central bank & regulatory: store regardless of theme match — always relevant
             if source_type in ("central_bank", "regulatory"):
-                if save_article(db, title, desc, source_name, link, pub, source_type):
+                if await save_article(db, title, desc, source_name, link, pub, source_type):
                     saved += 1
             else:
                 theme = classify_theme(title, desc)
                 if theme != "Other":
-                    if save_article(db, title, desc, source_name, link, pub, source_type):
+                    if await save_article(db, title, desc, source_name, link, pub, source_type):
                         saved += 1
     except Exception:
         pass
@@ -553,7 +569,7 @@ async def fetch_from_newsapi(db: Session) -> int:
     saved = 0
     for articles in results:
         for a in articles:
-            if save_article(db, a.get("title",""), a.get("description",""),
+            if await save_article(db, a.get("title",""), a.get("description",""),
                            a.get("source",{}).get("name",""), a.get("url",""),
                            a.get("publishedAt"), "news"):
                 saved += 1
@@ -620,7 +636,7 @@ async def fetch_from_reddit(db: Session) -> int:
                 if score < 10:
                     continue
                 pub = datetime.fromtimestamp(d.get("created_utc", 0), tz=timezone.utc)
-                if save_article(db, title, f"[Reddit {name} | {score} upvotes] {selftext}",
+                if await save_article(db, title, f"[Reddit {name} | {score} upvotes] {selftext}",
                                name, link, pub, "community"):
                     count += 1
         except Exception:
@@ -664,7 +680,7 @@ async def fetch_from_youtube(db: Session) -> int:
 
                     theme = classify_theme(title, desc)
                     if theme != "Other":
-                        if save_article(db, f"[VIDEO] {title}", desc,
+                        if await save_article(db, f"[VIDEO] {title}", desc,
                                        channel_name, url, pub, "video"):
                             saved += 1
             except Exception:
@@ -684,7 +700,7 @@ async def fetch_from_gnews(db: Session) -> int:
                     params={"q": query, "token": api_key, "lang": "en", "max": 10}, timeout=10)
                 if r.status_code == 200:
                     for a in r.json().get("articles", []):
-                        if save_article(db, a.get("title",""), a.get("description",""),
+                        if await save_article(db, a.get("title",""), a.get("description",""),
                                        a.get("source",{}).get("name","GNews"),
                                        a.get("url",""), a.get("publishedAt"), "news"):
                             saved += 1
@@ -774,7 +790,7 @@ def rescore_all_articles(db: Session = Depends(get_db)):
     rescored = 0
     for a in articles:
         new_theme = classify_theme(a.title or "", a.content or "")
-        a.sentiment = score_sentiment(a.title or "", a.content or "")
+        a.sentiment, _ = finbert_score_sync(a.title or "", a.content or "")
         if new_theme == "Other":
             db.delete(a)
             removed += 1
