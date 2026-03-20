@@ -455,7 +455,7 @@ def get_source_tier(source: str) -> int:
             return tier
     return SOURCE_TIER["_default"]
 
-async def save_article(db: Session, title: str, content: str, source: str,
+def save_article(db: Session, title: str, content: str, source: str,
                  url: str, published_at, source_type: str = "news") -> bool:
     if not title or title == "[Removed]" or len(title) < 10:
         return False
@@ -488,7 +488,7 @@ async def save_article(db: Session, title: str, content: str, source: str,
         if sim > 0.85:  # 85% similarity = near-duplicate
             return False
 
-    sentiment, sent_method = await finbert_score(title, content or "")
+    sentiment, sent_method = finbert_score_sync(title, content or "")
     tier = get_source_tier(source)
 
     db.add(Article(
@@ -537,12 +537,12 @@ def parse_rss_items(xml_text: str, source_name: str, source_type: str, db: Sessi
             )
             # Central bank & regulatory: store regardless of theme match — always relevant
             if source_type in ("central_bank", "regulatory"):
-                if await save_article(db, title, desc, source_name, link, pub, source_type):
+                if save_article(db, title, desc, source_name, link, pub, source_type):
                     saved += 1
             else:
                 theme = classify_theme(title, desc)
                 if theme != "Other":
-                    if await save_article(db, title, desc, source_name, link, pub, source_type):
+                    if save_article(db, title, desc, source_name, link, pub, source_type):
                         saved += 1
     except Exception:
         pass
@@ -569,7 +569,7 @@ async def fetch_from_newsapi(db: Session) -> int:
     saved = 0
     for articles in results:
         for a in articles:
-            if await save_article(db, a.get("title",""), a.get("description",""),
+            if save_article(db, a.get("title",""), a.get("description",""),
                            a.get("source",{}).get("name",""), a.get("url",""),
                            a.get("publishedAt"), "news"):
                 saved += 1
@@ -636,7 +636,7 @@ async def fetch_from_reddit(db: Session) -> int:
                 if score < 10:
                     continue
                 pub = datetime.fromtimestamp(d.get("created_utc", 0), tz=timezone.utc)
-                if await save_article(db, title, f"[Reddit {name} | {score} upvotes] {selftext}",
+                if save_article(db, title, f"[Reddit {name} | {score} upvotes] {selftext}",
                                name, link, pub, "community"):
                     count += 1
         except Exception:
@@ -680,7 +680,7 @@ async def fetch_from_youtube(db: Session) -> int:
 
                     theme = classify_theme(title, desc)
                     if theme != "Other":
-                        if await save_article(db, f"[VIDEO] {title}", desc,
+                        if save_article(db, f"[VIDEO] {title}", desc,
                                        channel_name, url, pub, "video"):
                             saved += 1
             except Exception:
@@ -700,7 +700,7 @@ async def fetch_from_gnews(db: Session) -> int:
                     params={"q": query, "token": api_key, "lang": "en", "max": 10}, timeout=10)
                 if r.status_code == 200:
                     for a in r.json().get("articles", []):
-                        if await save_article(db, a.get("title",""), a.get("description",""),
+                        if save_article(db, a.get("title",""), a.get("description",""),
                                        a.get("source",{}).get("name","GNews"),
                                        a.get("url",""), a.get("publishedAt"), "news"):
                             saved += 1
