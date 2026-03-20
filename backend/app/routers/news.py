@@ -455,7 +455,7 @@ def get_source_tier(source: str) -> int:
             return tier
     return SOURCE_TIER["_default"]
 
-async def await save_article(db: Session, title: str, content: str, source: str,
+async def save_article(db: Session, title: str, content: str, source: str,
                  url: str, published_at, source_type: str = "news") -> bool:
     if not title or title == "[Removed]" or len(title) < 10:
         return False
