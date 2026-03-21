@@ -3,6 +3,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base, SessionLocal
 from app.routers import articles, themes, risks, news, health, chat
+import asyncio
+import os
 
 Base.metadata.create_all(bind=engine)
 
@@ -17,8 +19,33 @@ try:
 except Exception as _e:
     print(f"Migration note: {_e}")
 
+# ── Auto-scheduler ────────────────────────────────────────────────────────────
+# Ingests news automatically every INGEST_INTERVAL_HOURS (default: 6).
+# Set INGEST_INTERVAL_HOURS=0 in your .env to disable auto-ingestion.
+INGEST_INTERVAL_HOURS = int(os.getenv("INGEST_INTERVAL_HOURS", "6"))
+
+async def auto_ingest_loop():
+    """Background loop: ingest news every INGEST_INTERVAL_HOURS hours."""
+    if INGEST_INTERVAL_HOURS <= 0:
+        print("[Scheduler] Auto-ingestion disabled (INGEST_INTERVAL_HOURS=0)")
+        return
+    print(f"[Scheduler] Auto-ingestion enabled — running every {INGEST_INTERVAL_HOURS}h")
+    while True:
+        await asyncio.sleep(INGEST_INTERVAL_HOURS * 3600)
+        print(f"[Scheduler] Triggering scheduled ingest...")
+        try:
+            db = SessionLocal()
+            from app.routers.news import fetch_and_store_news
+            result = await fetch_and_store_news(db)
+            print(f"[Scheduler] Ingest complete: {result}")
+        except Exception as e:
+            print(f"[Scheduler] Ingest error: {e}")
+        finally:
+            db.close()
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Recalculate trends on startup
     try:
         db = SessionLocal()
         from app.trend_engine import recalculate_all_themes
@@ -26,7 +53,18 @@ async def lifespan(app: FastAPI):
         db.close()
     except Exception as e:
         print(f"Startup trend recalculation skipped: {e}")
+
+    # Start the background scheduler
+    scheduler_task = asyncio.create_task(auto_ingest_loop())
+
     yield
+
+    # Clean shutdown
+    scheduler_task.cancel()
+    try:
+        await scheduler_task
+    except asyncio.CancelledError:
+        pass
 
 app = FastAPI(
     title="Macro Economics Tracker API",

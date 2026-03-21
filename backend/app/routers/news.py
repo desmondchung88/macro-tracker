@@ -1185,11 +1185,13 @@ async def fetch_from_gnews(db: Session) -> int:
     return saved
 
 # ── Master ingestion ──────────────────────────────────────────────────────────
-async def fetch_raw_newsapi() -> list[dict]:
+async def fetch_raw_newsapi(days_back: int = 1) -> list[dict]:
     """Fetch raw articles from NewsAPI without saving — returns candidate dicts."""
+    from datetime import timedelta
     api_key = os.getenv("NEWS_API_KEY")
     if not api_key:
         return []
+    from_date = (datetime.now(timezone.utc) - timedelta(days=days_back)).strftime("%Y-%m-%d")
     raw = []
     async with httpx.AsyncClient() as client:
         for query in MACRO_QUERIES:
@@ -1197,7 +1199,8 @@ async def fetch_raw_newsapi() -> list[dict]:
                 r = await client.get(
                     "https://newsapi.org/v2/everything",
                     params={"q": query, "apiKey": api_key, "language": "en",
-                            "sortBy": "publishedAt", "pageSize": 10},
+                            "sortBy": "publishedAt", "pageSize": 10,
+                            "from": from_date},
                     timeout=10,
                 )
                 if r.status_code == 200:
@@ -1342,7 +1345,7 @@ async def fetch_raw_gnews() -> list[dict]:
     return raw
 
 
-async def fetch_and_store_news(db: Session):
+async def fetch_and_store_news(db: Session, days_back: int = 1):
     """
     Refactored batch pipeline:
     Step 1 — Fetch raw articles from all 7 sources in parallel (no FinBERT yet)
@@ -1356,7 +1359,7 @@ async def fetch_and_store_news(db: Session):
     """
     print("[Ingest] Step 1: Fetching from all sources in parallel...")
     raw_results = await asyncio.gather(
-        fetch_raw_newsapi(),
+        fetch_raw_newsapi(days_back=days_back),
         fetch_raw_rss_feeds(),
         fetch_raw_reddit(),
         fetch_raw_youtube(),
@@ -1401,21 +1404,17 @@ async def fetch_and_store_news(db: Session):
     return {"saved": saved, "candidates": len(candidates), "raw_fetched": len(all_raw)}
 
 @router.post("/ingest")
-async def ingest_news(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+async def ingest_news(background_tasks: BackgroundTasks, db: Session = Depends(get_db),
+                      days_back: int = 1):
     """
-    Multi-source ingestion across 7 source types:
-    - NewsAPI:       15 queries × 10 = ~150 articles
-    - RSS feeds:     6 outlets × 20  = ~120 articles
-    - Central Banks: Fed, ECB, BoJ, MAS, BoE speeches & press releases
-    - Regulatory:    SEC, CFTC, BIS, IMF announcements
-    - Reddit:        r/investing, r/economics, r/wallstreetbets, r/finance
-    - YouTube:       Bloomberg, CNBC, Reuters, FT (requires YOUTUBE_API_KEY)
-    - GNews:         Optional extra source (requires GNEWS_API_KEY)
-    All run in parallel. HOT/COOL Bollinger Band recalculation runs after.
+    Multi-source ingestion across 7 source types.
+
+    ?days_back=N  backfill up to N days of history via NewsAPI (max 30).
+    Use to fill timeline gaps: POST /api/news/ingest?days_back=20
     """
-    background_tasks.add_task(fetch_and_store_news, db)
+    background_tasks.add_task(fetch_and_store_news, db, days_back=min(days_back, 30))
     return {
-        "message": "Multi-source ingestion started across 7 source types.",
+        "message": f"Ingestion started (days_back={days_back}). Tip: use ?days_back=20 to backfill gaps.",
         "sources": {
             "NewsAPI":       "~150 articles (requires NEWS_API_KEY)",
             "RSS":           "~120 articles (free, no key)",
