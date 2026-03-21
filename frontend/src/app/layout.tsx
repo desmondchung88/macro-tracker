@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Macro Economics Tracker',
-  description: 'AI-powered macro news tracker for asset managers',
+  title: 'MacroSight — Know what moves markets before they move.',
+  description: 'AI-powered macro intelligence for asset managers. FinBERT sentiment, Bollinger Band trend detection, RAG-powered analysis.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

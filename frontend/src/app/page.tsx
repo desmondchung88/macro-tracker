@@ -300,8 +300,13 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
             RAG · Groq Llama 3.1
           </span>
         </div>
-        <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
-          Context: <span style={{ color: '#a78bfa', fontWeight: 600 }}>{theme.name}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
+            Context: <span style={{ color: '#a78bfa', fontWeight: 600 }}>{theme.name}</span>
+          </div>
+          <div style={{ fontSize: '0.62rem', padding: '0.12rem 0.5rem', borderRadius: '4px', background: '#78160c22', border: '1px solid #f59e0b55', color: '#f59e0b', fontWeight: 700, letterSpacing: '0.03em' }}>
+            ⚠ Not Financial Advice
+          </div>
         </div>
       </div>
 
@@ -333,6 +338,12 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
               <span style={{ fontSize: '0.65rem', color: '#1d4ed8', fontFamily: 'monospace', fontWeight: 700 }}>ℹ</span>
               <span style={{ fontSize: '0.7rem', color: '#475569' }}>
                 Answers are grounded exclusively in your ingested articles — the AI cannot hallucinate beyond the available data.
+              </span>
+            </div>
+            <div style={{ marginTop: '0.5rem', padding: '0.6rem 0.875rem', borderRadius: '6px', background: '#1c100022', border: '1px solid #f59e0b33', display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.65rem', color: '#f59e0b', flexShrink: 0, marginTop: '0.05rem' }}>⚠</span>
+              <span style={{ fontSize: '0.68rem', color: '#92400e', lineHeight: 1.5 }}>
+                <strong style={{ color: '#f59e0b' }}>Disclaimer:</strong> This tool provides factual news synthesis for informational purposes only. It does not constitute financial advice, investment recommendations, or trading signals. MacroSight is not licensed under the MAS Financial Advisers Act. Always consult a licensed financial adviser before making investment decisions.
               </span>
             </div>
           </div>
@@ -425,7 +436,9 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
           </button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.4rem' }}>
-          <span style={{ fontSize: '0.62rem', color: '#1e293b' }}>Enter to send · Shift+Enter for new line</span>
+          <span style={{ fontSize: '0.62rem', color: '#334155' }}>
+            ⚠ For informational purposes only · Not financial advice · Not MAS-licensed
+          </span>
           {messages.length > 0 && (
             <button onClick={() => setMessages([])}
               style={{ background: 'none', border: 'none', color: '#334155', fontSize: '0.65rem', cursor: 'pointer', fontFamily: 'inherit' }}>
@@ -998,8 +1011,10 @@ export default function Dashboard() {
       <header style={{ background: '#0f1729', borderBottom: '1px solid #1e293b', padding: '0.875rem 1.5rem' }}>
         <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: '200px' }}>
-            <h1 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#e2e8f0', margin: 0 }}>📡 Macro Economics Tracker</h1>
-            <p style={{ fontSize: '0.72rem', color: '#475569', margin: '0.15rem 0 0' }}>AI-powered macro intelligence for asset managers</p>
+            <h1 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#ffffff', margin: 0, letterSpacing: '-0.01em' }}>
+              <span style={{ color: '#a78bfa' }}>Macro</span><span style={{ color: '#ffffff' }}>Sight</span>
+            </h1>
+            <p style={{ fontSize: '0.72rem', color: '#64748b', margin: '0.15rem 0 0', fontStyle: 'italic', letterSpacing: '0.01em' }}>Know what moves markets before they move.</p>
           </div>
           <SmartSearch value={search} onChange={v => setSearch(v)} onThemeSwitch={name => { const t = themes.find(th => th.name === name); if (t) setSelectedTheme(t) }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.75rem' }}>
