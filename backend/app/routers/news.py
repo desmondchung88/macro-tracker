@@ -10,21 +10,42 @@ router = APIRouter()
 
 # ── NewsAPI queries ────────────────────────────────────────────────────────────
 MACRO_QUERIES = [
+    # US Inflation
     "inflation CPI consumer price index",
     "core PCE price index federal reserve",
     "US inflation data economic",
+    "tariffs inflation retail prices consumers",
+    "producer price index PPI wholesale",
+    "wage inflation labor market costs",
+    # Federal Reserve Policy
     "Federal Reserve interest rates Powell",
     "FOMC meeting monetary policy decision",
     "fed rate hike cut basis points",
-    "China economy GDP slowdown",
+    "Fed rate cut 2025 2026 expectations",
+    "Powell testimony Congress economy",
+    "quantitative tightening balance sheet fed",
+    # China Economic Slowdown
+    "China economy GDP slowdown 2026",
     "China factory output manufacturing PMI",
-    "PBOC yuan renminbi policy",
-    "Bank of Japan yield curve control",
-    "yen JPY BOJ monetary policy",
+    "PBOC yuan renminbi policy stimulus",
+    "China deflation consumer spending weak",
+    "China property market real estate crisis",
+    "China trade surplus exports record",
+    # European Energy Crisis
     "ECB European Central Bank rates Lagarde",
-    "Europe energy crisis natural gas",
+    "Europe energy crisis natural gas prices",
+    "eurozone inflation recession economy",
+    "European gas prices oil shock",
+    # EM Currency Pressure
     "emerging markets currency dollar strength",
     "EM capital outflows sovereign debt",
+    "dollar index DXY emerging market pressure",
+    "developing countries currency depreciation",
+    # Cross-theme macro
+    "oil price shock global economy",
+    "global recession risk 2026",
+    "central bank policy rates global",
+    "geopolitical risk markets economy",
 ]
 
 # ── General financial RSS feeds ───────────────────────────────────────────────
@@ -77,16 +98,52 @@ YOUTUBE_CHANNELS = [
 # ── Theme classifier ──────────────────────────────────────────────────────────
 THEME_KEYWORDS = {
     "US Inflation": [
+        # Core inflation measures
         "inflation", "cpi", "pce", "consumer price", "price index",
-        "cost of living", "core inflation", "deflation", "prices rose",
-        "prices fell", "price pressures", "wage growth", "tariff", "tariffs",
-        "trade war", "import prices", "producer price", "ppi",
+        "core inflation", "headline inflation", "inflation rate",
+        "cost of living", "purchasing power", "real wages",
+        # Price movements
+        "prices rose", "prices fell", "prices surge", "prices soar",
+        "price pressures", "price stability", "price shock",
+        "producer price", "ppi", "import prices", "export prices",
+        # Wage & labour inflation
+        "wage growth", "wage inflation", "labour costs", "labor costs",
+        "wage spiral", "unit labour cost",
+        # Tariff & trade inflation
+        "tariff", "tariffs", "trade war", "trade tariff",
+        "import duty", "customs duty", "retaliatory tariff",
+        # Supply side inflation
+        "supply chain", "supply shock", "bottleneck",
+        "energy prices", "food prices", "commodity prices",
+        # Deflation signals
+        "deflation", "disinflation", "falling prices", "price decline",
+        # Fed inflation targets
+        "2% target", "inflation target", "price stability mandate",
+        "above target", "below target", "transitory inflation",
     ],
     "Federal Reserve Policy": [
-        "federal reserve", "fed", "powell", "rate hike", "interest rate",
-        "fomc", "monetary policy", "rate cut", "basis points", "tightening",
-        "quantitative", "balance sheet", "fed funds", "reserve bank",
-        "central bank", "rate decision", "bps", "rate pause", "pivot",
+        # Key people & institutions
+        "federal reserve", "fed ", "powell", "jerome powell",
+        "fomc", "federal open market", "yellen", "waller", "jefferson",
+        "fed governor", "fed president", "fed chair",
+        # Rate actions
+        "rate hike", "rate cut", "rate decision", "interest rate",
+        "basis points", "bps", "rate pause", "rate hold",
+        "tightening cycle", "easing cycle", "rate path",
+        "terminal rate", "neutral rate", "fed funds rate",
+        # Policy tools
+        "monetary policy", "quantitative tightening", "qt",
+        "quantitative easing", "qe", "balance sheet",
+        "forward guidance", "dot plot", "fed minutes",
+        "open market operations", "reserve requirements",
+        # Market expectations
+        "rate expectations", "market pricing", "futures pricing",
+        "pivot", "soft landing", "hard landing",
+        "higher for longer", "no cuts", "rate cuts 2026",
+        "september cut", "july cut", "december cut",
+        # Economic context
+        "unemployment mandate", "dual mandate", "full employment",
+        "us economy", "american economy", "wall street",
     ],
     "China Economic Slowdown": [
         # Macro policy
@@ -110,18 +167,56 @@ THEME_KEYWORDS = {
         "china tech", "china semiconductor", "china ai",
     ],
     "European Energy Crisis": [
-        "ecb", "eurozone", "lagarde", "european central bank",
-        "natural gas europe", "lng europe", "energy crisis europe", "european gas",
-        "europe inflation", "euro area", "germany economy", "eu economy",
-        "energy prices europe", "electricity prices europe", "europe recession",
-        "ttf gas", "dutch gas", "nord stream", "gazprom", "european energy",
-        "eu energy", "europe energy", "european utility",
+        # ECB & monetary policy
+        "ecb", "european central bank", "lagarde", "ecb rate",
+        "eurozone inflation", "euro area inflation", "ecb hike", "ecb cut",
+        "ecb policy", "ecb meeting", "ecb decision",
+        # Eurozone economy
+        "eurozone", "euro area", "eurozone gdp", "eurozone recession",
+        "eurozone economy", "eu economy", "eu gdp",
+        "germany recession", "germany economy", "german gdp",
+        "france economy", "italy economy", "spain economy",
+        "europe recession", "european recession",
+        # Energy markets
+        "natural gas europe", "european gas", "lng europe",
+        "energy crisis europe", "europe energy crisis",
+        "ttf gas", "dutch ttf", "nord stream", "gazprom",
+        "european energy", "eu energy", "energy prices europe",
+        "electricity prices europe", "european utility",
+        "gas storage europe", "energy security europe",
+        # Oil & energy shock
+        "oil shock europe", "energy shock", "energy transition",
+        "power prices", "electricity crisis",
+        # European inflation
+        "europe inflation", "eu inflation", "german inflation",
+        "european cpi", "eurozone cpi", "hcpi",
+        "stagflation europe", "europe stagflation",
     ],
     "EM Currency Pressure": [
-        "emerging market", "em currency", "capital outflow", "dollar strength",
-        "developing market", "em bonds", "fx reserves", "dollar index",
-        "dxy", "strong dollar", "usd rally", "india rupee", "brazil real",
-        "turkey lira", "peso", "rand", "ringgit", "baht", "rupiah",
+        # Core EM language
+        "emerging market", "emerging markets", "em currency", "em currencies",
+        "developing market", "developing economy", "frontier market",
+        # Dollar & flows
+        "capital outflow", "capital outflows", "capital flight",
+        "dollar strength", "strong dollar", "dollar index", "dxy",
+        "usd rally", "dollar rally", "dollar surges",
+        "em bonds", "em debt", "em equities", "em selloff",
+        "fx reserves", "foreign reserves", "reserve depletion",
+        # Specific EM currencies
+        "india rupee", "rupee falls", "rupee weakens",
+        "brazil real", "real weakens", "brazil currency",
+        "turkey lira", "lira crisis", "lira falls",
+        "south africa rand", "rand weakens",
+        "malaysia ringgit", "ringgit falls",
+        "thailand baht", "indonesia rupiah", "rupiah falls",
+        "mexican peso", "peso weakens", "argentina peso",
+        "vietnam dong", "philippines peso", "korean won",
+        # EM macro stress
+        "em central bank", "defensive rate hike", "em rate hike",
+        "contagion", "em contagion", "currency crisis",
+        "balance of payments", "current account deficit",
+        "sovereign spread", "em spread widens", "credit spread",
+        "imf bailout", "imf loan", "debt restructuring",
     ],
 }
 
@@ -171,51 +266,138 @@ SOURCE_TIER = {
 
 # Weighted bearish terms: (term, weight)
 BEARISH_WEIGHTED = [
-    # Market crashes — strongest signal
+    # ── Market direction — strongest signals ──────────────────────────────────
     ("crashes", 0.5), ("crash", 0.4), ("market crash", 0.6), ("dow crashes", 0.6),
-    ("selloff", 0.4), ("sell-off", 0.4), ("plunge", 0.4), ("tumble", 0.35),
-    ("slump", 0.3), ("rout", 0.4), ("meltdown", 0.5),
-    ("bearish", 0.35), ("bear market", 0.5), ("downgrade", 0.3), ("downside", 0.2),
-    # Inflation spike — bearish for consumers/equities
+    ("selloff", 0.4), ("sell-off", 0.4), ("plunge", 0.45), ("plunges", 0.45),
+    ("tumble", 0.35), ("tumbles", 0.35), ("slump", 0.3), ("slumps", 0.3),
+    ("rout", 0.4), ("meltdown", 0.5), ("nosedive", 0.45), ("freefall", 0.5),
+    ("tank", 0.4), ("tanks", 0.4), ("tanked", 0.4),
+    # ── Market close language ────────────────────────────────────────────────
+    ("ends down", 0.45), ("ends lower", 0.45), ("closes down", 0.45),
+    ("closes lower", 0.45), ("falls lower", 0.4), ("opens lower", 0.35),
+    ("down sharply", 0.4), ("lower on", 0.3), ("drops sharply", 0.4),
+    # ── Rate & monetary policy — bearish context ─────────────────────────────
+    ("hike", 0.25), ("rate hike", 0.4), ("tighten", 0.25), ("tightening", 0.3),
+    ("hawkish", 0.35), ("higher for longer", 0.5), ("no rate cuts", 0.5),
+    ("no cuts", 0.4), ("rate cuts before 2027", 0.5), ("no cuts before", 0.5),
+    ("overheat", 0.3), ("inflationary", 0.3), ("above target", 0.3),
+    ("sticky inflation", 0.4), ("inflation sticky", 0.4), ("inflation surge", 0.5),
+    ("stagflation", 0.55), ("wage spiral", 0.4),
+    ("rate on hold", 0.3), ("hold rates", 0.25), ("pause rate cuts", 0.35),
+    # ── Economic weakness ────────────────────────────────────────────────────
+    ("recession", 0.45), ("contraction", 0.4), ("slowdown", 0.3),
+    ("stagnation", 0.4), ("stagflation", 0.55), ("downturn", 0.35),
+    ("depression", 0.5), ("negative growth", 0.45), ("gdp shrinks", 0.5),
+    ("gdp contracts", 0.5), ("below expectations", 0.35), ("misses forecast", 0.4),
+    ("misses expectations", 0.4), ("disappoints", 0.3), ("weaker than expected", 0.4),
+    # ── Crisis & stress language ─────────────────────────────────────────────
+    ("crisis", 0.3), ("collapse", 0.45), ("default", 0.4), ("contagion", 0.45),
+    ("debt crisis", 0.5), ("financial crisis", 0.55), ("banking crisis", 0.55),
+    ("sovereign debt", 0.3), ("debt ceiling", 0.3), ("credit crunch", 0.5),
+    ("liquidity crisis", 0.5), ("bank run", 0.55), ("insolvency", 0.5),
+    ("downgrade", 0.35), ("junk status", 0.5), ("rating cut", 0.4),
+    # ── Negative momentum ────────────────────────────────────────────────────
+    ("fall", 0.2), ("falls", 0.2), ("fell", 0.2), ("fallen", 0.2),
+    ("drop", 0.2), ("drops", 0.2), ("dropped", 0.2),
+    ("decline", 0.2), ("declines", 0.2), ("declined", 0.2),
+    ("slide", 0.2), ("slides", 0.2), ("sliding", 0.2),
+    ("sink", 0.25), ("sinks", 0.25), ("sank", 0.25),
+    ("dip", 0.15), ("dips", 0.15), ("retreat", 0.2), ("retreats", 0.2),
+    ("weakens", 0.2), ("weakening", 0.2), ("deteriorates", 0.3),
+    ("erodes", 0.25), ("eroding", 0.25), ("worsens", 0.3),
+    # ── Risk & uncertainty language ──────────────────────────────────────────
+    ("fear", 0.25), ("fears", 0.25), ("concern", 0.15), ("concerns", 0.15),
+    ("warn", 0.2), ("warns", 0.2), ("warning", 0.2), ("warnings", 0.2),
+    ("threat", 0.2), ("threatens", 0.25), ("threatening", 0.2),
+    ("volatile", 0.2), ("volatility", 0.25), ("uncertainty", 0.2),
+    ("uncertain", 0.2), ("instability", 0.3), ("unstable", 0.3),
+    ("pressure", 0.15), ("stress", 0.2), ("strain", 0.2), ("squeeze", 0.25),
+    ("risk", 0.1), ("risks", 0.1), ("risky", 0.15), ("risk-off", 0.35),
+    ("downside risk", 0.4), ("tail risk", 0.4),
+    # ── Geopolitical & conflict ──────────────────────────────────────────────
+    ("war", 0.3), ("conflict", 0.25), ("sanction", 0.35), ("sanctions", 0.35),
+    ("escalat", 0.3), ("escalation", 0.3), ("tension", 0.2), ("tensions", 0.2),
+    ("looms", 0.3), ("roils", 0.35), ("rattles", 0.3), ("shocks", 0.3),
+    ("disruption", 0.25), ("shortage", 0.3), ("supply disruption", 0.4),
+    ("geopolitical", 0.2), ("crisis deepens", 0.45),
+    # ── Inflation-specific bearish signals ───────────────────────────────────
     ("quickest jump", 0.4), ("fastest rise", 0.4), ("prices surge", 0.4),
-    ("inflation surge", 0.5), ("prices soar", 0.4), ("cost of living rises", 0.4),
-    ("sticky inflation", 0.4), ("inflation sticky", 0.4),
-    # Tariff / trade pain
-    ("tariff", 0.25), ("tariffs", 0.25), ("trade war", 0.4),
-    ("raised retail prices", 0.4), ("gradual raise", 0.3), ("consumer squeezed", 0.4),
-    # Economic stress
-    ("recession", 0.4), ("contraction", 0.35), ("slowdown", 0.25), ("stagflation", 0.5),
-    ("crisis", 0.3), ("collapse", 0.4), ("default", 0.35), ("contagion", 0.4),
-    # Negative momentum
-    ("fall", 0.2), ("drop", 0.2), ("decline", 0.2), ("slide", 0.2),
-    ("sink", 0.25), ("dip", 0.15), ("retreat", 0.2),
-    # Risk language
-    ("risk", 0.1), ("fear", 0.2), ("concern", 0.15), ("warn", 0.2),
-    ("warning", 0.2), ("threat", 0.2), ("threatens", 0.25),
-    ("volatile", 0.2), ("volatility", 0.2), ("uncertainty", 0.15),
-    ("pressure", 0.15), ("stress", 0.2), ("squeeze", 0.2),
-    # Conflict / macro shock
-    ("war", 0.25), ("conflict", 0.2), ("sanction", 0.3), ("escalat", 0.25),
-    ("looms", 0.25), ("roils", 0.3), ("disruption", 0.2), ("shortage", 0.25),
-    # Rate pain
-    ("hike", 0.25), ("tighten", 0.25), ("hawkish", 0.3), ("higher for longer", 0.4),
-    ("overheat", 0.3), ("inflationary", 0.25),
+    ("prices soar", 0.4), ("cost of living rises", 0.4),
+    ("highest in", 0.35), ("multi-year high", 0.4), ("decades high", 0.4),
+    ("40-year high", 0.5), ("30-year high", 0.45),
+    # ── Tariff & trade pain ──────────────────────────────────────────────────
+    ("tariff", 0.25), ("tariffs", 0.25), ("trade war", 0.4), ("trade dispute", 0.3),
+    ("trade tensions", 0.3), ("protectionism", 0.3), ("import duty", 0.3),
+    ("raised retail prices", 0.4), ("consumer squeezed", 0.4),
+    # ── Currency weakness ────────────────────────────────────────────────────
+    ("currency crisis", 0.5), ("devaluation", 0.4), ("depreciation", 0.3),
+    ("capital flight", 0.45), ("capital outflow", 0.4), ("reserves depleted", 0.45),
+    ("fx pressure", 0.35), ("currency pressure", 0.35),
+    # ── China-specific bearish ───────────────────────────────────────────────
+    ("china slowdown", 0.4), ("china deflation", 0.45), ("property slump", 0.45),
+    ("youth unemployment", 0.4), ("overcapacity", 0.35), ("debt trap", 0.4),
+    # ── Uncertainty phrases ──────────────────────────────────────────────────
+    ("deep uncertainty", 0.4), ("doesn't know", 0.3), ("unclear path", 0.3),
+    ("braces for", 0.3), ("faces headwinds", 0.35), ("headwinds", 0.25),
+    ("weighs on", 0.3), ("drags on", 0.3), ("dampens", 0.25),
 ]
 BEARISH_WORDS = [w for w, _ in BEARISH_WEIGHTED]  # backward compat
 
 BULLISH_WEIGHTED = [
-    ("cut", 0.3), ("rate cut", 0.4), ("ease", 0.25), ("easing", 0.3),
-    ("dovish", 0.35), ("pause", 0.2), ("pivot", 0.3), ("relief", 0.25),
-    ("growth", 0.2), ("recovery", 0.3), ("rebound", 0.3), ("expansion", 0.25),
-    ("resilient", 0.25), ("resilience", 0.25), ("strong", 0.2), ("robust", 0.2),
-    ("beat expectations", 0.4), ("beats expectations", 0.4),
-    ("trade surplus", 0.3), ("record exports", 0.35), ("record high", 0.3),
-    ("rally", 0.3), ("gain", 0.2), ("gains", 0.2), ("advance", 0.2),
-    ("outperform", 0.3), ("bullish", 0.35), ("upgrade", 0.3), ("optimism", 0.25),
-    ("stabilise", 0.2), ("stabilize", 0.2), ("improve", 0.2), ("boost", 0.25),
-    ("cooling", 0.3), ("moderat", 0.25),
-    ("rebound", 0.3), ("lifted", 0.2), ("outperform", 0.3),
-    # Mixed headlines: if "crash" is followed by "rebound/recovery" — net neutral, handled below
+    # ── Rate & monetary easing — bullish context ──────────────────────────────
+    ("rate cut", 0.45), ("rate cuts", 0.45), ("cut rates", 0.4),
+    ("ease", 0.3), ("easing", 0.35), ("monetary easing", 0.45),
+    ("dovish", 0.4), ("dovish pivot", 0.5), ("pivot", 0.35),
+    ("pause", 0.25), ("rate pause", 0.3), ("hold steady", 0.2),
+    ("relief", 0.3), ("stimulus", 0.35), ("support measures", 0.3),
+    ("liquidity injection", 0.4), ("quantitative easing", 0.35),
+    # ── Economic strength ────────────────────────────────────────────────────
+    ("growth", 0.2), ("expansion", 0.3), ("recovery", 0.35), ("rebound", 0.35),
+    ("resilient", 0.3), ("resilience", 0.3), ("strong", 0.2), ("robust", 0.25),
+    ("solid", 0.2), ("healthy", 0.2), ("buoyant", 0.3), ("accelerat", 0.3),
+    ("outperform", 0.35), ("exceeds", 0.3), ("surpasses", 0.3),
+    ("beats forecast", 0.4), ("beats expectations", 0.45), ("beat expectations", 0.45),
+    ("better than expected", 0.4), ("above expectations", 0.4),
+    ("stronger than expected", 0.4), ("upside surprise", 0.45),
+    # ── Market positive momentum ─────────────────────────────────────────────
+    ("rally", 0.35), ("rallies", 0.35), ("rallied", 0.35),
+    ("gain", 0.2), ("gains", 0.2), ("gained", 0.2),
+    ("rise", 0.2), ("rises", 0.2), ("rose", 0.2), ("risen", 0.2),
+    ("advance", 0.25), ("advances", 0.25), ("advanced", 0.25),
+    ("surge", 0.3), ("surges", 0.3), ("surged", 0.3),
+    ("soar", 0.3), ("soars", 0.3), ("soared", 0.3),
+    ("climb", 0.25), ("climbs", 0.25), ("climbed", 0.25),
+    ("jump", 0.25), ("jumps", 0.25), ("jumped", 0.25),
+    ("bullish", 0.4), ("bull market", 0.45), ("upgrade", 0.35),
+    ("risk-on", 0.4), ("optimism", 0.3), ("optimistic", 0.3),
+    ("sentiment improves", 0.4), ("confidence rises", 0.4),
+    # ── Trade & economic data positive ───────────────────────────────────────
+    ("trade surplus", 0.35), ("record surplus", 0.45), ("record exports", 0.4),
+    ("record high", 0.35), ("all-time high", 0.4), ("highest since", 0.3),
+    ("strong exports", 0.35), ("export growth", 0.3),
+    ("gdp growth", 0.35), ("gdp beats", 0.4), ("gdp expands", 0.35),
+    ("jobs added", 0.35), ("unemployment falls", 0.4), ("low unemployment", 0.35),
+    # ── Inflation cooling — bullish for markets ───────────────────────────────
+    ("cooling", 0.35), ("cooled", 0.35), ("cools", 0.35),
+    ("moderat", 0.3), ("moderating", 0.35), ("moderates", 0.35),
+    ("easing inflation", 0.45), ("inflation falls", 0.45), ("inflation drops", 0.45),
+    ("disinflation", 0.4), ("price stability", 0.3),
+    ("below expectations", 0.1),  # inflation below = good
+    # ── Stabilisation & positive signals ─────────────────────────────────────
+    ("stabilise", 0.25), ("stabilize", 0.25), ("stabilising", 0.25),
+    ("stabilizing", 0.25), ("stabilised", 0.25), ("stabilized", 0.25),
+    ("improve", 0.2), ("improves", 0.2), ("improved", 0.2), ("improvement", 0.25),
+    ("boost", 0.3), ("boosted", 0.3), ("lifted", 0.25), ("lifts", 0.25),
+    ("support", 0.15), ("supported", 0.2), ("underpinned", 0.2),
+    ("positive", 0.15), ("upbeat", 0.3), ("bright", 0.2),
+    # ── Currency & EM positive signals ───────────────────────────────────────
+    ("currency strengthens", 0.35), ("appreciates", 0.3), ("appreciation", 0.3),
+    ("capital inflows", 0.4), ("foreign investment rises", 0.4),
+    ("reserves rise", 0.35), ("fx reserves grow", 0.4),
+    # ── China-specific bullish ───────────────────────────────────────────────
+    ("china stimulus", 0.4), ("pboc eases", 0.45), ("china recovery", 0.4),
+    ("china rebound", 0.4), ("exports beat", 0.4), ("trade surplus record", 0.45),
+    ("china gdp beats", 0.45), ("china growth accelerates", 0.45),
 ]
 BULLISH_WORDS = [w for w, _ in BULLISH_WEIGHTED]  # backward compat
 
@@ -431,23 +613,79 @@ def score_sentiment(title: str, content: str) -> float:
                 "missile", "nuclear", "aggression", "creeping", "rivalry"]
     score += sum(-0.3 for w in geo_risk if w in title_lower)
 
-    # Market direction phrases — explicitly bearish
+    # ── Explicit bearish market direction phrases ────────────────────────────
     bearish_phrases = [
+        # Market close/direction
         "ends down", "ends lower", "falls lower", "closes lower", "closes down",
+        "opens lower", "opens down", "trades lower", "down on the day",
+        # Rate & policy bearish
         "no rate cuts", "rate cuts before 2027", "no cuts before",
-        "sells off", "drops sharply", "plunges", "tumbles",
+        "no cuts until", "rates on hold", "hold rates steady",
+        "higher for longer", "not cutting", "won't cut",
+        "pause rate cuts", "delay rate cuts",
+        # Market stress
+        "sells off", "drops sharply", "plunges", "tumbles", "tanks",
         "deep uncertainty", "doesn't know what's going on",
+        "braces for impact", "brace for",
+        # Economic weakness
+        "weaker than expected", "misses forecast", "misses expectations",
+        "below consensus", "disappoints markets", "growth slows",
+        "below target", "below estimate",
+        # Inflation bad news
+        "inflation reaccelerates", "inflation re-accelerates",
+        "inflation picks up", "inflation rises again",
+        "sticky prices", "price pressures persist",
     ]
     score += sum(-0.4 for p in bearish_phrases if p in text)
 
-    # "Bullish" keyword override — if title says "ends down/lower", suppress bullish score
-    if any(p in title_lower for p in ["ends down", "ends lower", "closes down", "falls"]):
-        score = min(score, -0.2)  # force at least slightly bearish
+    # ── Explicit bullish market direction phrases ─────────────────────────────
+    bullish_phrases = [
+        # Market close/direction  
+        "ends up", "ends higher", "closes higher", "closes up",
+        "opens higher", "trades higher", "up on the day",
+        "extends gains", "adds to gains",
+        # Rate & policy bullish
+        "cuts rates", "rate cut confirmed", "dovish surprise",
+        "faster than expected cuts", "earlier than expected cuts",
+        "inflation cooling faster", "disinflation accelerates",
+        # Economic good news
+        "beats forecast", "beats expectations", "exceeds expectations",
+        "above consensus", "above estimate", "upside surprise",
+        "better than feared", "stronger than expected",
+        # Jobs good news
+        "jobs beat", "employment rises", "unemployment falls",
+        "hiring accelerates", "wages rise moderately",
+    ]
+    score += sum(0.4 for p in bullish_phrases if p in text)
+
+    # ── Hard overrides — title direction forces minimum score ─────────────────
+    # If headline clearly says market went down — cannot be Bullish
+    if any(p in title_lower for p in ["ends down", "ends lower", "closes down",
+                                       "falls sharply", "drops sharply", "plunges",
+                                       "no rate cuts", "tanks", "crashes"]):
+        score = min(score, -0.25)  # force at least Bearish
+
+    # If headline clearly says market went up — cannot be Bearish
+    if any(p in title_lower for p in ["ends up", "ends higher", "closes higher",
+                                       "rallies", "surges", "soars", "beats expectations"]):
+        score = max(score, 0.25)  # force at least Bullish
 
     # Inflation spike phrases — bearish regardless of other signals
     inflation_spike = ["quickest jump", "fastest rise", "prices surge", "prices soar",
-                       "highest in", "multi-year high", "decades high"]
+                       "highest in", "multi-year high", "decades high",
+                       "40-year high", "30-year high", "hottest since"]
     score += sum(-0.4 for w in inflation_spike if w in text)
+
+    # ── Negation handling — "not", "no", "don't" before bullish words ─────────
+    # Simple check: if "no" or "not" precedes a bullish term, reverse signal
+    negation_patterns = [
+        ("no growth", -0.3), ("not growing", -0.3), ("no recovery", -0.4),
+        ("no rebound", -0.4), ("no rally", -0.3), ("not recovering", -0.35),
+        ("no improvement", -0.3), ("no progress", -0.25),
+        ("fails to rally", -0.4), ("fails to recover", -0.4),
+        ("unable to recover", -0.4), ("struggles to grow", -0.35),
+    ]
+    score += sum(w for p, w in negation_patterns if p in text)
 
     # Mixed headline penalty: crash + rebound = less bearish
     if "crash" in title_lower and any(w in title_lower for w in ["rebound", "recovery", "outperform"]):
