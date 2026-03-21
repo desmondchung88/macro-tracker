@@ -25,17 +25,23 @@ STATIC_RISKS = {
         {"implication": "Global growth expectations fall, supporting safe-haven bond demand and pushing yields lower.", "asset_class": "rates", "severity": "medium"},
         {"implication": "Asian EM credit spreads widen; supply chain disruptions increase counterparty risk.", "asset_class": "credit", "severity": "medium"},
     ],
-    "European Energy Crisis": [
-        {"implication": "Energy-intensive European industrials face margin compression; utilities benefit from elevated power prices.", "asset_class": "equities", "severity": "medium"},
-        {"implication": "EUR weakens as energy import costs weigh on current account and growth outlook.", "asset_class": "fx", "severity": "high"},
-        {"implication": "ECB faces stagflationary dilemma — hiking into weakness keeps rates elevated, pressuring peripheral bonds.", "asset_class": "rates", "severity": "high"},
-        {"implication": "Southern European sovereign spreads widen as energy subsidies strain fiscal positions.", "asset_class": "credit", "severity": "medium"},
+    "US Tariffs & Trade War": [
+        {"implication": "Export-heavy equities face revenue compression as retaliatory tariffs reduce overseas sales volumes.", "asset_class": "equities", "severity": "high"},
+        {"implication": "USD strengthens on safe-haven demand but erodes competitiveness of US exporters in global markets.", "asset_class": "fx", "severity": "high"},
+        {"implication": "Supply chain disruption reignites inflation expectations, pushing Treasury yields higher and complicating Fed easing.", "asset_class": "rates", "severity": "high"},
+        {"implication": "Corporate credit spreads widen for import-dependent issuers as tariff-driven cost increases squeeze margins.", "asset_class": "credit", "severity": "medium"},
     ],
-    "EM Currency Pressure": [
-        {"implication": "EM equities de-rate as foreign investors exit; domestic demand stocks more resilient than exporters.", "asset_class": "equities", "severity": "high"},
-        {"implication": "EM currencies with current account deficits (TRY, ZAR, BRL) face disorderly depreciation risk.", "asset_class": "fx", "severity": "high"},
-        {"implication": "EM central banks forced to hike defensively, increasing recession risk in vulnerable economies.", "asset_class": "rates", "severity": "high"},
-        {"implication": "EM sovereign and corporate USD-denominated bonds face spread widening as refinancing costs surge.", "asset_class": "credit", "severity": "high"},
+    "Japan Yield Curve Control & BoJ Policy": [
+        {"implication": "BoJ rate hikes trigger yen appreciation, compressing Japanese exporter earnings and pressuring Nikkei valuations.", "asset_class": "equities", "severity": "high"},
+        {"implication": "Yen carry trade unwind creates sharp JPY appreciation, forcing leveraged positions to cover globally.", "asset_class": "fx", "severity": "high"},
+        {"implication": "JGB yields rise as YCC is dismantled, with spillover pressure on US and EU bond markets via Japanese institutional repatriation.", "asset_class": "rates", "severity": "high"},
+        {"implication": "Japanese life insurers and pension funds repatriate foreign bond holdings, widening spreads in global credit markets.", "asset_class": "credit", "severity": "medium"},
+    ],
+    "Southeast Asia Capital Flows": [
+        {"implication": "Vietnam, Indonesia, and India equities benefit from China Plus One manufacturing relocation — FDI inflows support local bourses.", "asset_class": "equities", "severity": "medium"},
+        {"implication": "SEA currencies strengthen on FDI inflows but face volatility risk if global risk appetite reverses.", "asset_class": "fx", "severity": "medium"},
+        {"implication": "Central banks in SEA manage rate policy carefully to attract foreign capital without overheating domestic economies.", "asset_class": "rates", "severity": "medium"},
+        {"implication": "Investment-grade SEA sovereign bonds benefit from improved fiscal positions driven by manufacturing export revenues.", "asset_class": "credit", "severity": "medium"},
     ],
     "Blockchain & Digital Assets": [
         {"implication": "Regulatory crackdowns on crypto exchanges and stablecoins trigger broad market selloffs, with altcoins most exposed.", "asset_class": "equities", "severity": "high"},

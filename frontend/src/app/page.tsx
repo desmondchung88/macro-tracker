@@ -21,36 +21,43 @@ const SEV_COLOR: Record<string, string> = { high: '#ef4444', medium: '#f59e0b', 
 const ASSET_ICON: Record<string, string> = { equities: '📈', fx: '💱', rates: '📊', credit: '🏦', general: '🌐' }
 
 const THEME_CORRELATIONS: Record<string, {theme: string; correlation: number; reason: string}[]> = {
-  'European Energy Crisis': [
-    { theme: 'US Inflation',            correlation: +0.7, reason: 'Energy prices feed global CPI' },
-    { theme: 'EM Currency Pressure',    correlation: +0.6, reason: 'Dollar strengthens on Europe stress' },
-    { theme: 'Federal Reserve Policy',  correlation: +0.5, reason: 'Global inflation pressures Fed' },
-  ],
   'US Inflation': [
-    { theme: 'Federal Reserve Policy',  correlation: +0.9, reason: 'Inflation drives Fed decisions' },
-    { theme: 'EM Currency Pressure',    correlation: +0.6, reason: 'High US rates strengthen dollar' },
-    { theme: 'European Energy Crisis',  correlation: +0.7, reason: 'Energy prices feed global CPI' },
+    { theme: 'Federal Reserve Policy',                    correlation: +0.9, reason: 'Inflation drives Fed decisions directly' },
+    { theme: 'US Tariffs & Trade War',                    correlation: +0.8, reason: 'Tariffs raise import prices and CPI' },
+    { theme: 'Japan Yield Curve Control & BoJ Policy',    correlation: -0.5, reason: 'Strong yen reduces Japanese import inflation' },
   ],
   'Federal Reserve Policy': [
-    { theme: 'US Inflation',            correlation: +0.9, reason: 'Inflation drives Fed decisions' },
-    { theme: 'EM Currency Pressure',    correlation: +0.7, reason: 'Rate hikes pressure EM currencies' },
-    { theme: 'China Economic Slowdown', correlation: -0.4, reason: 'China eases as US tightens' },
+    { theme: 'US Inflation',                              correlation: +0.9, reason: 'Inflation drives Fed decisions' },
+    { theme: 'US Tariffs & Trade War',                    correlation: +0.5, reason: 'Tariff inflation complicates Fed cuts' },
+    { theme: 'Japan Yield Curve Control & BoJ Policy',    correlation: -0.7, reason: 'BoJ hiking as Fed pauses — divergence' },
+    { theme: 'Southeast Asia Capital Flows',              correlation: +0.4, reason: 'Lower US rates encourage EM capital inflows' },
   ],
   'China Economic Slowdown': [
-    { theme: 'EM Currency Pressure',    correlation: +0.6, reason: 'China slowdown hits EM exports' },
-    { theme: 'Federal Reserve Policy',  correlation: -0.4, reason: 'China eases as US tightens' },
-    { theme: 'European Energy Crisis',  correlation: -0.3, reason: 'China slowdown reduces energy demand' },
+    { theme: 'US Tariffs & Trade War',                    correlation: +0.7, reason: 'Trade war compounds China slowdown' },
+    { theme: 'Southeast Asia Capital Flows',              correlation: -0.6, reason: 'China slowdown accelerates FDI shift to SEA' },
+    { theme: 'Federal Reserve Policy',                    correlation: -0.4, reason: 'China eases as US tightens — divergence' },
   ],
-  'EM Currency Pressure': [
-    { theme: 'Federal Reserve Policy',      correlation: +0.7, reason: 'Rate hikes strengthen dollar' },
-    { theme: 'China Economic Slowdown',     correlation: +0.6, reason: 'China slowdown hits EM exports' },
-    { theme: 'US Inflation',               correlation: +0.6, reason: 'High US rates strengthen dollar' },
+  'US Tariffs & Trade War': [
+    { theme: 'US Inflation',                              correlation: +0.8, reason: 'Tariffs raise import prices directly' },
+    { theme: 'China Economic Slowdown',                   correlation: +0.7, reason: 'Trade war compounds China slowdown' },
+    { theme: 'Southeast Asia Capital Flows',              correlation: -0.5, reason: 'Trade war accelerates China exodus to SEA' },
+    { theme: 'Federal Reserve Policy',                    correlation: +0.5, reason: 'Tariff inflation complicates Fed cuts' },
+  ],
+  'Japan Yield Curve Control & BoJ Policy': [
+    { theme: 'Federal Reserve Policy',                    correlation: -0.7, reason: 'BoJ hiking as Fed pauses — rate differential narrows' },
+    { theme: 'US Inflation',                              correlation: -0.5, reason: 'Strong yen reduces Japanese import inflation' },
+    { theme: 'Blockchain & Digital Assets',               correlation: +0.4, reason: 'Yen carry unwind triggers risk-off in crypto' },
+  ],
+  'Southeast Asia Capital Flows': [
+    { theme: 'China Economic Slowdown',                   correlation: -0.6, reason: 'China slowdown accelerates FDI shift to SEA' },
+    { theme: 'US Tariffs & Trade War',                    correlation: -0.5, reason: 'Trade war makes SEA manufacturing more attractive' },
+    { theme: 'Federal Reserve Policy',                    correlation: +0.4, reason: 'Lower US rates encourage EM capital inflows to SEA' },
   ],
   'Blockchain & Digital Assets': [
-    { theme: 'Federal Reserve Policy',      correlation: -0.6, reason: 'Rate cuts drive crypto risk-on rally' },
-    { theme: 'US Inflation',               correlation: +0.5, reason: 'Bitcoin marketed as inflation hedge' },
-    { theme: 'EM Currency Pressure',        correlation: +0.6, reason: 'EM currency stress drives crypto adoption' },
-    { theme: 'China Economic Slowdown',     correlation: -0.4, reason: 'China crypto bans suppress global market' },
+    { theme: 'Federal Reserve Policy',                    correlation: -0.6, reason: 'Rate cuts drive crypto risk-on rally' },
+    { theme: 'US Inflation',                              correlation: +0.5, reason: 'Bitcoin marketed as inflation hedge' },
+    { theme: 'Japan Yield Curve Control & BoJ Policy',    correlation: +0.4, reason: 'Yen carry unwind triggers risk-off in crypto' },
+    { theme: 'China Economic Slowdown',                   correlation: -0.4, reason: 'China crypto bans suppress global market' },
   ],
 }
 
@@ -58,8 +65,10 @@ const THEME_KEYWORDS: Record<string, string[]> = {
   'US Inflation':              ['inflation', 'cpi', 'pce', 'consumer price', 'price index', 'cost of living', 'core inflation'],
   'Federal Reserve Policy':    ['federal reserve', 'fed', 'powell', 'rate hike', 'interest rate', 'fomc', 'monetary policy', 'rate cut', 'basis points'],
   'China Economic Slowdown':   ['china', 'chinese economy', 'yuan', 'renminbi', 'beijing', 'factory output', 'caixin'],
-  'European Energy Crisis':    ['europe energy', 'natural gas', 'lng', 'ecb', 'eurozone', 'lagarde', 'energy crisis', 'gas price'],
-  'EM Currency Pressure':      ['emerging market', 'em currency', 'capital outflow', 'dollar strength', 'usd', 'em bonds', 'fx reserves'],
+
+  'US Tariffs & Trade War':                ['tariff', 'trade war', 'trump tariff', 'import duty', 'trade policy', 'decoupling'],
+  'Japan Yield Curve Control & BoJ Policy': ['boj', 'bank of japan', 'yen', 'yield curve', 'carry trade', 'jgb', 'ueda'],
+  'Southeast Asia Capital Flows':           ['vietnam', 'indonesia', 'asean', 'fdi', 'china plus one', 'sea investment', 'singapore'],
   'Blockchain & Digital Assets': ['bitcoin', 'crypto', 'cryptocurrency', 'ethereum', 'blockchain', 'digital assets', 'btc', 'defi', 'stablecoin', 'cbdc', 'bitcoin etf', 'crypto regulation'],
 }
 const ALL_KEYWORDS = Object.entries(THEME_KEYWORDS).flatMap(([theme, words]) => words.map(word => ({ word, theme })))
@@ -379,10 +388,9 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
             {/* Sources — expandable */}
             {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 &&
              msg.sources[0] && !msg.content.startsWith('This platform provides factual news synthesis only') && (() => {
-               const PREVIEW_COUNT = 4
                const isExpanded = !!expandedSources[idx]
-               const shown = isExpanded ? msg.sources : msg.sources.slice(0, PREVIEW_COUNT)
-               const hidden = msg.sources.length - PREVIEW_COUNT
+               const shown = isExpanded ? msg.sources : msg.sources.slice(0, 4)
+               const hidden = msg.sources.length - 4
                return (
                  <div style={{ marginLeft: '1.75rem', padding: '0.625rem 0.875rem', borderRadius: '6px', background: '#020912', border: '1px solid #0f2040' }}>
                    <div style={{ fontSize: '0.62rem', color: '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 700, marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -412,16 +420,12 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
                        </div>
                      ))}
                    </div>
-                   {msg.sources.length > PREVIEW_COUNT && (
+                   {hidden > 0 && (
                      <button
                        onClick={() => setExpandedSources(prev => ({ ...prev, [idx]: !isExpanded }))}
-                       style={{ marginTop: '0.6rem', display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'none', border: '1px solid #1e3a5f', borderRadius: '4px', color: '#60a5fa', fontSize: '0.65rem', padding: '0.25rem 0.75rem', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, transition: 'border-color 0.15s' }}
-                       onMouseEnter={e => (e.currentTarget.style.borderColor = '#3b82f6')}
-                       onMouseLeave={e => (e.currentTarget.style.borderColor = '#1e3a5f')}
+                       style={{ marginTop: '0.6rem', display: 'block', background: 'none', border: '1px solid #1e3a5f', borderRadius: '4px', color: '#60a5fa', fontSize: '0.65rem', padding: '0.25rem 0.75rem', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}
                      >
-                       {isExpanded
-                         ? <><span>▲</span> Show less</>
-                         : <><span>▼</span> Show {hidden} more article{hidden > 1 ? 's' : ''}</>}
+                       {isExpanded ? '▲ Show less' : `▼ Show ${hidden} more article${hidden > 1 ? 's' : ''}`}
                      </button>
                    )}
                  </div>
@@ -968,6 +972,67 @@ export default function Dashboard() {
   const sentColor    = sentLabel === 'Bearish' ? '#ef4444' : sentLabel === 'Bullish' ? '#10b981' : '#94a3b8'
   const articlesToday = filtered.filter(a => new Date(a.published_at).toDateString() === new Date().toDateString()).length
   const latestDate  = filtered.length ? new Date(Math.max(...filtered.map(a => new Date(a.published_at).getTime()))) : null
+
+  // ── API Offline Screen ───────────────────────────────────────────────────────
+  if (apiStatus === 'error' && !loading && themes.length === 0) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0f172a', fontFamily: 'Georgia, serif', color: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', maxWidth: '480px', padding: '2rem' }}>
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚡</div>
+          <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.5rem' }}>
+            <span style={{ color: '#a78bfa' }}>Macro</span>Sight
+          </h1>
+          <p style={{ fontSize: '0.82rem', color: '#64748b', fontStyle: 'italic', marginBottom: '2rem' }}>
+            Know what moves markets before they move.
+          </p>
+          <div style={{ padding: '1.5rem', borderRadius: '12px', background: '#0a1220', border: '1px solid #ef444433', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#ef4444' }} />
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#ef4444' }}>Backend API Offline</span>
+            </div>
+            <p style={{ fontSize: '0.75rem', color: '#475569', margin: '0 0 1rem', lineHeight: 1.6 }}>
+              MacroSight cannot connect to the backend at <code style={{ color: '#a78bfa', background: '#1e1b4b', padding: '0.1rem 0.3rem', borderRadius: '3px' }}>localhost:8000</code>
+            </p>
+            <div style={{ textAlign: 'left', background: '#050c1a', borderRadius: '8px', padding: '1rem', border: '1px solid #1e293b' }}>
+              <p style={{ fontSize: '0.7rem', color: '#64748b', margin: '0 0 0.5rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em' }}>To restart the backend:</p>
+              <code style={{ fontSize: '0.72rem', color: '#10b981', display: 'block', lineHeight: 2 }}>
+                docker compose up -d backend<br/>
+                docker compose logs backend --tail=5
+              </code>
+            </div>
+          </div>
+          <button
+            onClick={() => { setApiStatus('checking'); checkHealth(); fetchAll() }}
+            style={{ padding: '0.6rem 1.5rem', borderRadius: '8px', background: '#7c3aed', border: 'none', color: '#ffffff', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+          >
+            🔄 Retry Connection
+          </button>
+          <p style={{ fontSize: '0.65rem', color: '#334155', marginTop: '1rem' }}>
+            Auto-retrying every 30 seconds
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Loading Screen ────────────────────────────────────────────────────────────
+  if (loading && themes.length === 0) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0f172a', fontFamily: 'Georgia, serif', color: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center' }}>
+          <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.5rem' }}>
+            <span style={{ color: '#a78bfa' }}>Macro</span>Sight
+          </h1>
+          <p style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '1.5rem', fontStyle: 'italic' }}>Connecting to backend...</p>
+          <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center' }}>
+            {[0,1,2].map(i => (
+              <div key={i} style={{ width: 8, height: 8, borderRadius: '50%', background: '#a78bfa', animation: 'bounce 1.2s infinite', animationDelay: i * 0.2 + 's', opacity: 0.7 }} />
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div style={{ minHeight: '100vh', background: '#0f172a', fontFamily: 'Georgia, serif', color: '#e2e8f0' }}>

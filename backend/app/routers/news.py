@@ -24,46 +24,45 @@ MACRO_QUERIES = [
     "Fed rate cut 2025 2026 expectations",
     "Powell testimony Congress economy",
     "quantitative tightening balance sheet fed",
-    # China Economic Slowdown — expanded
+    # China Economic Slowdown
     "China economy GDP slowdown 2026",
     "China factory output manufacturing PMI",
     "PBOC yuan renminbi policy stimulus",
     "China deflation consumer spending weak",
     "China property market real estate crisis",
     "China trade surplus exports record",
-    "China economic policy beijing stimulus",
-    "yuan dollar exchange rate China",
-    "China trade tariffs US exports",
-    "China retail sales consumption growth",
-    "China unemployment jobs economy",
-    "China stock market Shanghai equities",
-    # European Energy Crisis — expanded
-    "ECB European Central Bank rates Lagarde",
-    "Europe energy crisis natural gas prices",
-    "eurozone inflation recession economy",
-    "European gas prices oil shock",
-    "ECB interest rate decision eurozone",
-    "Germany economy recession GDP",
-    "Europe inflation consumer prices ECB",
-    "eurozone economic outlook growth",
-    "European energy prices electricity gas",
-    "euro dollar exchange rate ECB",
-    "Italy France Spain economy debt",
-    "ECB monetary policy rates 2026",
-    # EM Currency Pressure — expanded
-    "emerging markets currency dollar strength",
-    "EM capital outflows sovereign debt",
-    "dollar index DXY emerging market pressure",
-    "developing countries currency depreciation",
-    "India rupee dollar exchange rate",
-    "Brazil real currency economy",
-    "Turkey lira inflation economy",
-    "emerging market central bank rates",
-    "EM bonds outflows dollar rally",
-    "Southeast Asia currency dollar pressure",
-    "Argentina peso IMF debt",
-    "South Africa rand economy",
-    "Indonesia Malaysia currency dollar",
+    # US Tariffs & Trade War — will generate 20+ articles/day
+    "Trump tariffs trade war 2026",
+    "US China trade tariffs escalation",
+    "import tariffs inflation economy",
+    "trade war supply chain impact",
+    "reciprocal tariffs US trade policy",
+    "tariffs manufacturing exports jobs",
+    "US trade deficit tariffs",
+    "China retaliation tariffs exports",
+    "steel aluminum auto tariffs",
+    "trade war global economy recession",
+    "export controls semiconductors China",
+    "tariffs consumer prices inflation",
+    # Japan BoJ Policy — BoJ hiking is massive global story
+    "Bank of Japan rate hike policy",
+    "yen carry trade unwind 2026",
+    "Japan yield curve control BoJ",
+    "Japanese yen dollar exchange rate",
+    "BoJ monetary policy normalisation",
+    "Japan inflation wages Ueda",
+    "JGB yield bond market Japan",
+    "yen strengthens weakens dollar",
+    "Japan economy GDP growth",
+    # Southeast Asia Capital Flows
+    "Vietnam manufacturing investment economy",
+    "Indonesia economy investment growth",
+    "India manufacturing China alternative",
+    "ASEAN investment capital flows",
+    "Southeast Asia supply chain relocation",
+    "China plus one strategy Asia",
+    "Singapore economy investment hub",
+    "Malaysia Thailand Philippines economy",
     # Cross-theme macro
     "oil price shock global economy",
     "global recession risk 2026",
@@ -94,18 +93,18 @@ RSS_FEEDS = [
     ("Yahoo Finance",     "https://finance.yahoo.com/news/rssindex"),
 ]
 
-# ── Regional / EM RSS feeds (free, no API key) ───────────────────────────────
+# ── Regional RSS feeds (free, no API key) ────────────────────────────────────
 REGIONAL_RSS_FEEDS = [
-    # Asia-Pacific (covers China + EM Asia)
+    # Asia-Pacific — covers Japan, SEA, China
     ("Nikkei Asia",          "https://asia.nikkei.com/rss/feed/nar"),
     ("SCMP Business",        "https://www.scmp.com/rss/91/feed"),
     ("Straits Times Biz",    "https://www.straitstimes.com/news/business/rss.xml"),
-    # European economic press
-    ("FT Europe",            "https://www.ft.com/world/europe?format=rss"),
-    ("Reuters Europe",       "https://feeds.reuters.com/reuters/EuropeanBusinessNews"),
-    # EM / Global south
+    ("Channel News Asia",    "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511"),
+    # Japan specific
     ("Reuters Asia",         "https://feeds.reuters.com/reuters/AsianBusinessNews"),
+    # Global trade news
     ("Reuters Global",       "https://feeds.reuters.com/reuters/GlobalBusinessNews"),
+    ("Reuters Trade",        "https://feeds.reuters.com/reuters/USBusinessNews"),
 ]
 
 # ── Crypto / Blockchain RSS feeds (free, no API key) ─────────────────────────
@@ -149,11 +148,12 @@ REDDIT_SUBS = [
     ("r/Bitcoin",         "https://www.reddit.com/r/Bitcoin/top.json?limit=25&t=day"),
     ("r/CryptoCurrency",  "https://www.reddit.com/r/CryptoCurrency/top.json?limit=25&t=day"),
     ("r/ethereum",        "https://www.reddit.com/r/ethereum/top.json?limit=25&t=day"),
-    # EM / China / Europe communities
-    ("r/China",           "https://www.reddit.com/r/China/top.json?limit=25&t=day"),
-    ("r/europe",          "https://www.reddit.com/r/europe/top.json?limit=25&t=day"),
-    ("r/EmergingMarkets", "https://www.reddit.com/r/EmergingMarkets/top.json?limit=25&t=day"),
-    ("r/geopolitics",     "https://www.reddit.com/r/geopolitics/top.json?limit=25&t=day"),
+    # Japan / SEA / Trade communities
+    ("r/Japan",              "https://www.reddit.com/r/japanlife/top.json?limit=25&t=day"),
+    ("r/geopolitics",        "https://www.reddit.com/r/geopolitics/top.json?limit=25&t=day"),
+    ("r/worldnews",          "https://www.reddit.com/r/worldnews/top.json?limit=25&t=day"),
+    ("r/China",              "https://www.reddit.com/r/China/top.json?limit=25&t=day"),
+    ("r/investing_india",    "https://www.reddit.com/r/IndiaInvestments/top.json?limit=25&t=day"),
 ]
 
 # ── YouTube channels (requires YOUTUBE_API_KEY) ───────────────────────────────
@@ -238,31 +238,33 @@ THEME_KEYWORDS = {
         "china industrial output", "china production", "china electric vehicle",
         "china tech", "china semiconductor", "china ai",
     ],
-    "European Energy Crisis": [
-        # ECB & monetary policy
-        "ecb", "european central bank", "lagarde", "ecb rate",
-        "eurozone inflation", "euro area inflation", "ecb hike", "ecb cut",
-        "ecb policy", "ecb meeting", "ecb decision",
-        # Eurozone economy
-        "eurozone", "euro area", "eurozone gdp", "eurozone recession",
-        "eurozone economy", "eu economy", "eu gdp",
-        "germany recession", "germany economy", "german gdp",
-        "france economy", "italy economy", "spain economy",
-        "europe recession", "european recession",
-        # Energy markets
-        "natural gas europe", "european gas", "lng europe",
-        "energy crisis europe", "europe energy crisis",
-        "ttf gas", "dutch ttf", "nord stream", "gazprom",
-        "european energy", "eu energy", "energy prices europe",
-        "electricity prices europe", "european utility",
-        "gas storage europe", "energy security europe",
-        # Oil & energy shock
-        "oil shock europe", "energy shock", "energy transition",
-        "power prices", "electricity crisis",
-        # European inflation
-        "europe inflation", "eu inflation", "german inflation",
-        "european cpi", "eurozone cpi", "hcpi",
-        "stagflation europe", "europe stagflation",
+    "US Tariffs & Trade War": [
+        # Core tariff language
+        "tariff", "tariffs", "trade war", "trade conflict",
+        "import duty", "customs duty", "retaliatory tariff",
+        "trade barrier", "trade restriction", "trade sanction",
+        # US-China trade
+        "us china trade", "china tariffs", "china trade war",
+        "decoupling", "de-risking", "supply chain shift",
+        "made in america", "buy american",
+        # Trump trade policy
+        "trump tariff", "trump trade", "trade policy",
+        "reciprocal tariff", "tariff escalation",
+        "section 301", "section 232",
+        # Impact on sectors
+        "steel tariff", "aluminum tariff", "tech tariff",
+        "auto tariff", "semiconductor tariff",
+        "manufacturing reshoring", "nearshoring", "friendshoring",
+        # WTO & global trade
+        "wto ruling", "trade deficit", "trade surplus",
+        "trade deal", "trade agreement", "trade negotiation",
+        "export controls", "import ban",
+        # Economic impact
+        "tariff impact consumers", "supply chain disruption",
+        "global trade slowdown", "trade volume falls",
+        # Key countries
+        "us eu trade", "us japan trade", "us india trade",
+        "china exports", "china imports banned",
     ],
     "Blockchain & Digital Assets": [
         # Core crypto & blockchain
@@ -306,41 +308,67 @@ THEME_KEYWORDS = {
         "microstrategy bitcoin", "grayscale bitcoin",
         "crypto exchange", "crypto platform",
     ],
-    "EM Currency Pressure": [
-        # Core EM language
-        "emerging market", "emerging markets", "em currency", "em currencies",
-        "developing market", "developing economy", "frontier market",
-        # Dollar & flows
-        "capital outflow", "capital outflows", "capital flight",
-        "dollar strength", "strong dollar", "dollar index", "dxy",
-        "usd rally", "dollar rally", "dollar surges",
-        "em bonds", "em debt", "em equities", "em selloff",
-        "fx reserves", "foreign reserves", "reserve depletion",
-        # Specific EM currencies
-        "india rupee", "rupee falls", "rupee weakens",
-        "brazil real", "real weakens", "brazil currency",
-        "turkey lira", "lira crisis", "lira falls",
-        "south africa rand", "rand weakens",
-        "malaysia ringgit", "ringgit falls",
-        "thailand baht", "indonesia rupiah", "rupiah falls",
-        "mexican peso", "peso weakens", "argentina peso",
-        "vietnam dong", "philippines peso", "korean won",
-        # EM macro stress
-        "em central bank", "defensive rate hike", "em rate hike",
-        "contagion", "em contagion", "currency crisis",
-        "balance of payments", "current account deficit",
-        "sovereign spread", "em spread widens", "credit spread",
-        "imf bailout", "imf loan", "debt restructuring",
+    "Japan Yield Curve Control & BoJ Policy": [
+        # Core BoJ language
+        "bank of japan", "boj", "ueda", "kazuo ueda",
+        "yield curve control", "ycc", "ycc adjustment",
+        "japanese yen", "yen", "jpy",
+        # Rate policy
+        "boj rate hike", "boj hike", "boj raise",
+        "boj policy", "boj meeting", "boj decision",
+        "negative interest rate", "nirp",
+        "boj exit", "policy normalisation",
+        "japanese rates", "japan interest rate",
+        # JGB market
+        "jgb", "japanese government bond", "jgb yield",
+        "10 year jgb", "bond yield japan",
+        # Carry trade
+        "yen carry trade", "carry trade unwind",
+        "carry trade unwinding", "short yen",
+        "yen strengthens", "yen weakens", "yen rally",
+        "yen depreciation", "yen appreciation",
+        "dollar yen", "usd jpy",
+        # Japan macro
+        "japan inflation", "japan gdp", "japan economy",
+        "japan wages", "wage growth japan", "shunto",
+        "japan cpi", "japanese stocks", "nikkei", "topix",
+        # Global spillover
+        "japanese investors", "japan repatriation",
+        "japan us treasury",
+    ],
+    "Southeast Asia Capital Flows": [
+        # Core SEA investment
+        "southeast asia investment", "sea investment",
+        "asean investment", "asean economy",
+        "foreign direct investment sea", "fdi asean",
+        # Vietnam
+        "vietnam economy", "vietnam gdp", "vietnam investment",
+        "vietnam manufacturing", "vietnam exports",
+        "vietnam factory", "vietnam supply chain",
+        # Indonesia
+        "indonesia economy", "indonesia gdp", "indonesia investment",
+        "indonesia rupiah", "jakarta", "indonesia growth",
+        # India as China alternative
+        "india manufacturing", "india investment",
+        "india gdp", "india economy", "india growth",
+        "china plus one", "india supply chain",
+        "make in india",
+        # Malaysia, Thailand, Philippines
+        "malaysia economy", "malaysia investment", "ringgit",
+        "thailand economy", "thailand investment", "baht",
+        "philippines economy", "philippines investment",
+        # Capital flows
+        "capital flows asia", "foreign investment asia",
+        "supply chain relocation", "china alternatives",
+        "manufacturing shift asia", "asia fdi",
+        "asean gdp", "asean growth", "asean trade",
+        "singapore economy", "singapore growth",
     ],
 }
 
 # Geographic required terms per theme — article MUST contain at least one
 THEME_GEO_REQUIRED = {
-    "European Energy Crisis": [
-        "europe", "european", "eu ", "ecb", "eurozone", "euro area",
-        "germany", "france", "italy", "spain", "netherlands", "belgium",
-        "lagarde", "ttf", "gazprom", "nord stream", "brussels",
-    ],
+
     "China Economic Slowdown": [
         "china", "chinese", "beijing", "shanghai", "pboc", "yuan",
         "renminbi", "hong kong", "xi jinping", "caixin",
@@ -348,6 +376,19 @@ THEME_GEO_REQUIRED = {
     "Federal Reserve Policy": [
         "federal reserve", "fed ", "powell", "fomc", "fed funds",
         "wall street", "us economy", "u.s.", "american economy",
+    ],
+    "Japan Yield Curve Control & BoJ Policy": [
+        "japan", "japanese", "boj", "bank of japan", "yen", "jpy",
+        "nikkei", "tokyo", "ueda", "jgb",
+    ],
+    "Southeast Asia Capital Flows": [
+        "vietnam", "indonesia", "india", "malaysia", "thailand",
+        "philippines", "singapore", "asean", "sea", "asia",
+        "southeast asia", "jakarta", "hanoi",
+    ],
+    "US Tariffs & Trade War": [
+        "tariff", "tariffs", "trade war", "us trade", "trump trade",
+        "import duty", "export control", "wto", "trade policy",
     ],
 }
 
@@ -639,6 +680,12 @@ NON_MACRO_BLOCKLIST = [
     "weight-loss drug", "weight loss drug", "obesity drug", "glp-1",
     "eli lilly china", "novo nordisk china", "drug race",
     "courts eli lilly", "courts novo", "pharma china deal",
+    # Japan travel/culture noise
+    "japan tourism", "japan travel", "visit japan", "cherry blossom",
+    "japanese food", "anime", "manga", "sumo", "samurai",
+    # SEA tourism noise
+    "bali tourism", "thailand tourism", "vietnam travel",
+    "singapore tourism", "malaysia food",
     # Crime / courts (unless financial crime)
     "murder", "shooting", "stabbing", "arrested for", "convicted of",
     "sentenced to", "pleaded guilty to", "assault",
@@ -658,12 +705,13 @@ NON_MACRO_BLOCKLIST = [
 # Require these minimum scores per theme to avoid weak matches
 # Title match = 3pts, body match = 1pt — score of 3 means at least 1 title keyword hit
 THEME_MIN_SCORES = {
-    "Federal Reserve Policy": 3,
-    "US Inflation": 3,
-    "China Economic Slowdown": 3,
-    "European Energy Crisis": 3,
-    "EM Currency Pressure": 3,
-    "Blockchain & Digital Assets": 3,
+    "Federal Reserve Policy":                3,
+    "US Inflation":                          3,
+    "China Economic Slowdown":               3,
+    "Blockchain & Digital Assets":           3,
+    "US Tariffs & Trade War":                2,  # broad theme — lower threshold
+    "Japan Yield Curve Control & BoJ Policy": 3,
+    "Southeast Asia Capital Flows":          2,  # lower threshold — niche coverage
 }
 
 def classify_theme(title: str, content: str) -> str:
@@ -714,6 +762,26 @@ def classify_theme(title: str, content: str) -> str:
             "electric vehicle", "semiconductor", "demographic",
         ]
         if not any(ind in text for ind in china_macro_indicators):
+            return "Other"
+
+    # Japan quality gate — must be about policy/markets not travel/culture
+    if best == "Japan Yield Curve Control & BoJ Policy":
+        japan_macro_indicators = [
+            "boj", "bank of japan", "yen", "jpy", "yield curve", "ycc",
+            "rate", "hike", "policy", "inflation", "gdp", "economy",
+            "carry trade", "jgb", "nikkei", "ueda", "monetary",
+        ]
+        if not any(ind in text for ind in japan_macro_indicators):
+            return "Other"
+
+    # SEA quality gate — must be about investment/economy not tourism
+    if best == "Southeast Asia Capital Flows":
+        sea_macro_indicators = [
+            "investment", "economy", "gdp", "growth", "manufacturing",
+            "capital", "fdi", "supply chain", "trade", "export",
+            "currency", "inflation", "central bank", "rate",
+        ]
+        if not any(ind in text for ind in sea_macro_indicators):
             return "Other"
 
     # Blockchain quality gate — must be about markets/macro, not just tech
