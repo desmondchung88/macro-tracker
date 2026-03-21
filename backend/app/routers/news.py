@@ -46,13 +46,19 @@ MACRO_QUERIES = [
     "global recession risk 2026",
     "central bank policy rates global",
     "geopolitical risk markets economy",
-    # Blockchain & Digital Assets
-    "bitcoin price rally crash 2026",
-    "crypto regulation SEC policy",
-    "bitcoin ETF institutional adoption",
+    # Blockchain & Digital Assets — expanded queries
+    "bitcoin price market 2026",
+    "bitcoin rally crash selloff",
+    "crypto regulation SEC CFTC policy",
+    "bitcoin ETF institutional adoption blackrock",
     "cryptocurrency market digital assets",
     "stablecoin CBDC digital currency regulation",
-    "bitcoin halving crypto market",
+    "bitcoin halving mining market",
+    "ethereum crypto defi market",
+    "crypto market risk sentiment",
+    "bitcoin inflation hedge dollar",
+    "crypto exchange coinbase binance market",
+    "bitcoin strategic reserve policy",
 ]
 
 # ── General financial RSS feeds ───────────────────────────────────────────────
@@ -63,6 +69,16 @@ RSS_FEEDS = [
     ("MarketWatch",       "https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines"),
     ("Investing.com",     "https://www.investing.com/rss/news.rss"),
     ("Yahoo Finance",     "https://finance.yahoo.com/news/rssindex"),
+]
+
+# ── Crypto / Blockchain RSS feeds (free, no API key) ─────────────────────────
+CRYPTO_RSS_FEEDS = [
+    ("CoinDesk",          "https://www.coindesk.com/arc/outboundfeeds/rss/"),
+    ("Cointelegraph",     "https://cointelegraph.com/rss"),
+    ("Bitcoin Magazine",  "https://bitcoinmagazine.com/feed"),
+    ("The Block",         "https://www.theblock.co/rss.xml"),
+    ("Decrypt",           "https://decrypt.co/feed"),
+    ("CryptoSlate",       "https://cryptoslate.com/feed/"),
 ]
 
 # ── Central bank official RSS feeds ──────────────────────────────────────────
@@ -92,6 +108,10 @@ REDDIT_SUBS = [
     ("r/wallstreetbets",  "https://www.reddit.com/r/wallstreetbets/top.json?limit=25&t=day"),
     ("r/finance",         "https://www.reddit.com/r/finance/top.json?limit=25&t=day"),
     ("r/MacroEconomics",  "https://www.reddit.com/r/MacroEconomics/top.json?limit=25&t=day"),
+    # Crypto communities
+    ("r/Bitcoin",         "https://www.reddit.com/r/Bitcoin/top.json?limit=25&t=day"),
+    ("r/CryptoCurrency",  "https://www.reddit.com/r/CryptoCurrency/top.json?limit=25&t=day"),
+    ("r/ethereum",        "https://www.reddit.com/r/ethereum/top.json?limit=25&t=day"),
 ]
 
 # ── YouTube channels (requires YOUTUBE_API_KEY) ───────────────────────────────
@@ -100,6 +120,9 @@ YOUTUBE_CHANNELS = [
     ("CNBC Television",      "UCvJJ_dzjViJCoLf5uKUTwoA"),
     ("Reuters",              "UChqUTb7kYRX8-EiaN3XFrSQ"),
     ("Financial Times",      "UCwP4gHMgOe5BPAOwONHs8wg"),
+    # Crypto channels
+    ("Coindesk TV",          "UCmerZ7sGmMrunOH5lXLFMxg"),
+    ("Bloomberg Crypto",     "UCIALMKvObZNtJ6AmdCLP7Lg"),
 ]
 
 # ── Theme classifier ──────────────────────────────────────────────────────────
@@ -309,6 +332,10 @@ SOURCE_TIER = {
     "times of india": 6, "straits times": 6, "nikkei": 7, "scmp": 7,
     # Tier 5 — community / reddit
     "r/investing": 4, "r/economics": 4, "r/wallstreetbets": 3,
+    "r/bitcoin": 4, "r/cryptocurrency": 3, "r/ethereum": 4,
+    # Crypto news — institutional quality for blockchain theme
+    "coindesk": 7, "cointelegraph": 6, "theblock": 7,
+    "bitcoinmagazine": 6, "decrypt": 6, "cryptoslate": 5,
     # Tier 6 — unknown / unranked
     "_default": 5,
 }
@@ -476,6 +503,9 @@ SOURCE_WHITELIST_DOMAINS = {
     "reddit.com",
     # YouTube channels (Bloomberg, Reuters, CNBC official)
     "youtube.com",
+    # Crypto news — institutional quality
+    "coindesk.com", "cointelegraph.com", "theblock.co",
+    "bitcoinmagazine.com", "decrypt.co", "cryptoslate.com",
 }
 
 # Known low-quality / partisan / tabloid domains — explicitly block
@@ -1186,7 +1216,7 @@ async def fetch_raw_newsapi() -> list[dict]:
 
 
 async def fetch_raw_rss_feeds() -> list[dict]:
-    """Fetch raw articles from RSS feeds."""
+    """Fetch raw articles from all RSS feeds including crypto."""
     raw = []
     async def _fetch(client, name, url, source_type="news"):
         try:
@@ -1216,7 +1246,8 @@ async def fetch_raw_rss_feeds() -> list[dict]:
         tasks = (
             [_fetch(client, n, u) for n, u in RSS_FEEDS] +
             [_fetch(client, n, u, "central_bank") for n, u in CENTRAL_BANK_FEEDS] +
-            [_fetch(client, n, u, "regulatory") for n, u in REGULATORY_FEEDS]
+            [_fetch(client, n, u, "regulatory") for n, u in REGULATORY_FEEDS] +
+            [_fetch(client, n, u, "news") for n, u in CRYPTO_RSS_FEEDS]
         )
         await asyncio.gather(*tasks)
     return raw
