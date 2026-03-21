@@ -42,9 +42,15 @@ const THEME_CORRELATIONS: Record<string, {theme: string; correlation: number; re
     { theme: 'European Energy Crisis',  correlation: -0.3, reason: 'China slowdown reduces energy demand' },
   ],
   'EM Currency Pressure': [
-    { theme: 'Federal Reserve Policy',  correlation: +0.7, reason: 'Rate hikes strengthen dollar' },
-    { theme: 'China Economic Slowdown', correlation: +0.6, reason: 'China slowdown hits EM exports' },
-    { theme: 'US Inflation',            correlation: +0.6, reason: 'High US rates strengthen dollar' },
+    { theme: 'Federal Reserve Policy',      correlation: +0.7, reason: 'Rate hikes strengthen dollar' },
+    { theme: 'China Economic Slowdown',     correlation: +0.6, reason: 'China slowdown hits EM exports' },
+    { theme: 'US Inflation',               correlation: +0.6, reason: 'High US rates strengthen dollar' },
+  ],
+  'Blockchain & Digital Assets': [
+    { theme: 'Federal Reserve Policy',      correlation: -0.6, reason: 'Rate cuts drive crypto risk-on rally' },
+    { theme: 'US Inflation',               correlation: +0.5, reason: 'Bitcoin marketed as inflation hedge' },
+    { theme: 'EM Currency Pressure',        correlation: +0.6, reason: 'EM currency stress drives crypto adoption' },
+    { theme: 'China Economic Slowdown',     correlation: -0.4, reason: 'China crypto bans suppress global market' },
   ],
 }
 
@@ -54,6 +60,7 @@ const THEME_KEYWORDS: Record<string, string[]> = {
   'China Economic Slowdown':   ['china', 'chinese economy', 'yuan', 'renminbi', 'beijing', 'factory output', 'caixin'],
   'European Energy Crisis':    ['europe energy', 'natural gas', 'lng', 'ecb', 'eurozone', 'lagarde', 'energy crisis', 'gas price'],
   'EM Currency Pressure':      ['emerging market', 'em currency', 'capital outflow', 'dollar strength', 'usd', 'em bonds', 'fx reserves'],
+  'Blockchain & Digital Assets': ['bitcoin', 'crypto', 'cryptocurrency', 'ethereum', 'blockchain', 'digital assets', 'btc', 'defi', 'stablecoin', 'cbdc', 'bitcoin etf', 'crypto regulation'],
 }
 const ALL_KEYWORDS = Object.entries(THEME_KEYWORDS).flatMap(([theme, words]) => words.map(word => ({ word, theme })))
 

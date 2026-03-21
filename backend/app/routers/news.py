@@ -46,6 +46,13 @@ MACRO_QUERIES = [
     "global recession risk 2026",
     "central bank policy rates global",
     "geopolitical risk markets economy",
+    # Blockchain & Digital Assets
+    "bitcoin price rally crash 2026",
+    "crypto regulation SEC policy",
+    "bitcoin ETF institutional adoption",
+    "cryptocurrency market digital assets",
+    "stablecoin CBDC digital currency regulation",
+    "bitcoin halving crypto market",
 ]
 
 # ── General financial RSS feeds ───────────────────────────────────────────────
@@ -191,6 +198,48 @@ THEME_KEYWORDS = {
         "europe inflation", "eu inflation", "german inflation",
         "european cpi", "eurozone cpi", "hcpi",
         "stagflation europe", "europe stagflation",
+    ],
+    "Blockchain & Digital Assets": [
+        # Core crypto & blockchain
+        "bitcoin", "btc", "ethereum", "eth", "crypto", "cryptocurrency",
+        "cryptocurrencies", "blockchain", "digital asset", "digital assets",
+        "digital currency", "virtual currency", "crypto market",
+        # Institutional & macro crypto
+        "bitcoin etf", "crypto etf", "spot bitcoin etf", "bitcoin spot etf",
+        "institutional crypto", "crypto adoption", "bitcoin adoption",
+        "crypto regulation", "crypto regulatory", "sec crypto", "cftc crypto",
+        "bitcoin treasury", "corporate bitcoin", "bitcoin reserve",
+        "strategic bitcoin", "national bitcoin reserve",
+        # Stablecoin & cbdc
+        "stablecoin", "stablecoins", "usdt", "usdc", "tether",
+        "cbdc", "central bank digital currency", "digital dollar",
+        "digital yuan", "digital euro", "fed digital currency",
+        # DeFi & Web3
+        "defi", "decentralized finance", "web3", "nft market",
+        "crypto lending", "crypto staking", "yield farming",
+        # Market & price action
+        "bitcoin price", "crypto price", "bitcoin rally", "crypto rally",
+        "bitcoin crash", "crypto crash", "bitcoin bear", "crypto bear",
+        "bitcoin bull", "crypto bull", "bitcoin halving", "halving",
+        "bitcoin dominance", "altcoin", "altcoins",
+        "crypto selloff", "crypto sell-off", "crypto winter",
+        # Regulation & policy
+        "crypto ban", "crypto crackdown", "sec enforcement",
+        "bitcoin legal tender", "crypto tax", "crypto aml",
+        "crypto kyc", "crypto compliance", "crypto framework",
+        "mas crypto", "fsb crypto", "fatf crypto",
+        # Macro crypto connections
+        "bitcoin inflation hedge", "crypto inflation",
+        "bitcoin dollar", "crypto dollar hedge",
+        "risk-on crypto", "risk-off crypto",
+        "crypto liquidity", "crypto funding",
+        # Mining & infrastructure
+        "bitcoin mining", "crypto mining", "hash rate",
+        "mining difficulty", "mining revenue",
+        # Key players
+        "coinbase", "binance", "blackrock bitcoin", "fidelity bitcoin",
+        "microstrategy bitcoin", "grayscale bitcoin",
+        "crypto exchange", "crypto platform",
     ],
     "EM Currency Pressure": [
         # Core EM language
@@ -522,6 +571,11 @@ NON_MACRO_BLOCKLIST = [
     # Sports
     "world cup", "olympics", "championship", "tournament", "league title",
     "match result", "grand prix", "formula one race",
+    # Crypto noise — pure tech without market relevance
+    "blockchain gaming", "play to earn", "metaverse land",
+    "nft art sale", "nft artwork", "celebrity nft", "nft collection drops",
+    "crypto scam victim", "crypto romance scam", "pig butchering",
+    "crypto hack personal", "wallet hacked individual",
 ]
 
 # Require these minimum scores per theme to avoid weak matches
@@ -532,6 +586,7 @@ THEME_MIN_SCORES = {
     "China Economic Slowdown": 3,
     "European Energy Crisis": 3,
     "EM Currency Pressure": 3,
+    "Blockchain & Digital Assets": 3,
 }
 
 def classify_theme(title: str, content: str) -> str:
@@ -571,8 +626,7 @@ def classify_theme(title: str, content: str) -> str:
         if not any(g in text for g in geo_terms):
             return "Other"
 
-    # China-specific macro quality gate — must contain at least one macro-level indicator
-    # Prevents micro/corporate articles from matching on just "china" + another keyword
+    # China-specific macro quality gate
     if best == "China Economic Slowdown":
         china_macro_indicators = [
             "gdp", "growth", "economy", "slowdown", "recession", "stimulus",
@@ -583,6 +637,19 @@ def classify_theme(title: str, content: str) -> str:
             "electric vehicle", "semiconductor", "demographic",
         ]
         if not any(ind in text for ind in china_macro_indicators):
+            return "Other"
+
+    # Blockchain quality gate — must be about markets/macro, not just tech
+    if best == "Blockchain & Digital Assets":
+        blockchain_macro_indicators = [
+            "price", "market", "rally", "crash", "sell", "buy", "trade",
+            "regulation", "regulatory", "etf", "institutional", "adoption",
+            "treasury", "reserve", "policy", "ban", "legal", "tax",
+            "mining", "hash", "halving", "dominance", "volume",
+            "exchange", "wallet", "defi", "stablecoin", "cbdc",
+            "inflation hedge", "hedge", "risk", "volatility",
+        ]
+        if not any(ind in text for ind in blockchain_macro_indicators):
             return "Other"
 
     return best
