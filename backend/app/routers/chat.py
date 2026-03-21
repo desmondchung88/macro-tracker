@@ -65,7 +65,7 @@ PERMITTED vs NOT PERMITTED examples:
 - NOT PERMITTED: "You should consider Ethereum given the whale accumulation" — investment advice.
 
 Always end every substantive answer with exactly this sentence:
-"This summary is based solely on the provided articles and is for informational purposes only. It does not constitute financial advice under the MAS Financial Advisers Act.""""
+"This summary is based solely on the provided articles and is for informational purposes only. It does not constitute financial advice under the MAS Financial Advisers Act."""
 
 # ── Hard-coded compliance keyword gate ───────────────────────────────────────
 # These questions are blocked BEFORE the AI sees them — deterministic, cannot be bypassed
