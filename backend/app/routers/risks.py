@@ -25,12 +25,6 @@ STATIC_RISKS = {
         {"implication": "Global growth expectations fall, supporting safe-haven bond demand and pushing yields lower.", "asset_class": "rates", "severity": "medium"},
         {"implication": "Asian EM credit spreads widen; supply chain disruptions increase counterparty risk.", "asset_class": "credit", "severity": "medium"},
     ],
-    "Japan Yield Curve Control": [
-        {"implication": "BoJ YCC adjustment triggers JPY short squeeze; exporters (Toyota, Sony) face earnings headwind.", "asset_class": "equities", "severity": "medium"},
-        {"implication": "JPY strengthens sharply on any YCC policy shift, unwinding years of yen carry trades globally.", "asset_class": "fx", "severity": "high"},
-        {"implication": "JGB yields rise and could spill into global bond markets, pushing up term premia worldwide.", "asset_class": "rates", "severity": "high"},
-        {"implication": "Japanese institutional investors repatriate foreign bonds, pressuring US and EU yields.", "asset_class": "credit", "severity": "medium"},
-    ],
     "European Energy Crisis": [
         {"implication": "Energy-intensive European industrials face margin compression; utilities benefit from elevated power prices.", "asset_class": "equities", "severity": "medium"},
         {"implication": "EUR weakens as energy import costs weigh on current account and growth outlook.", "asset_class": "fx", "severity": "high"},
@@ -42,6 +36,12 @@ STATIC_RISKS = {
         {"implication": "EM currencies with current account deficits (TRY, ZAR, BRL) face disorderly depreciation risk.", "asset_class": "fx", "severity": "high"},
         {"implication": "EM central banks forced to hike defensively, increasing recession risk in vulnerable economies.", "asset_class": "rates", "severity": "high"},
         {"implication": "EM sovereign and corporate USD-denominated bonds face spread widening as refinancing costs surge.", "asset_class": "credit", "severity": "high"},
+    ],
+    "Blockchain & Digital Assets": [
+        {"implication": "Regulatory crackdowns on crypto exchanges and stablecoins trigger broad market selloffs, with altcoins most exposed.", "asset_class": "equities", "severity": "high"},
+        {"implication": "Bitcoin volatility spills into risk assets — BTC/USD correlation with Nasdaq strengthens during stress periods.", "asset_class": "fx", "severity": "medium"},
+        {"implication": "Stablecoin depegging events create liquidity shocks in DeFi, potentially spilling into short-term credit markets.", "asset_class": "rates", "severity": "medium"},
+        {"implication": "Crypto lending platform failures expose institutional counterparty risk; contagion risk to traditional credit markets.", "asset_class": "credit", "severity": "high"},
     ],
 }
 
