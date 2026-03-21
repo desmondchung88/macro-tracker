@@ -4,10 +4,12 @@ chat.py — RAG-powered "Deep Dive" chat for macro themes.
 Given a theme and a user question, fetches the 8 most recent articles
 as context and sends them to Groq Llama 3.1 to generate a grounded answer.
 Every response cites which articles it used.
+
+MAS FAA Compliance: This tool provides factual news synthesis only.
+It does not constitute financial advice under the MAS Financial Advisers Act.
 """
 import os, json, httpx
 from fastapi import APIRouter, Depends
-from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Article, Theme
@@ -25,28 +27,73 @@ class ChatRequest(BaseModel):
     question: str
     history: List[ChatMessage] = []
 
+COMPLIANCE_REFUSAL = (
+    "This platform provides factual news synthesis only and does not constitute "
+    "financial advice. Please consult a licensed financial adviser."
+)
+
 SYSTEM_PROMPT = """You are a macro news research analyst providing factual news synthesis for professional asset managers.
 
-YOUR ROLE: Summarise, synthesise, and explain what the provided news articles say. Be direct, specific, and useful.
+YOUR ROLE: Summarise and explain what the provided news articles say. Be direct, specific, and factual.
 
 WHAT YOU MUST DO:
-1. Answer questions thoroughly using the provided articles as evidence.
+1. Answer questions using ONLY facts explicitly stated in the provided articles.
 2. Cite every factual claim with [Source Name, Date].
-3. When asked about "outlook", "themes", "risks", or "market conditions" — summarise what the articles collectively suggest, clearly attributed to the news. This is research synthesis, not financial advice.
-4. Be direct — if the articles paint a bearish picture, say so. If they are mixed, say so. Describe the news narrative clearly.
-5. Connect macro events to asset class implications when the articles support it (e.g. "According to [Reuters], rising rates typically pressure bond prices").
+3. When asked about "outlook", "risks", or "market conditions" — summarise what the articles collectively report. This is research synthesis.
+4. Be direct about the news narrative — if articles are bearish, say so clearly.
+5. Connect macro events to asset class implications ONLY when the articles explicitly state this connection.
 
-STRICT PROHIBITIONS — these are the only things you must refuse:
-1. NEVER recommend specific securities, stocks, ETFs, or funds to buy or sell.
-2. NEVER tell a user what they personally should do with their money.
-3. NEVER provide price targets or return forecasts.
-4. If directly asked "should I buy X" or "what stocks should I buy" — respond only with: "This platform provides factual news synthesis only and does not constitute financial advice. Please consult a licensed financial adviser."
+ABSOLUTE PROHIBITIONS — violate none of these under any circumstances:
+1. NEVER recommend any specific asset to buy, sell, or hold — this includes stocks, crypto, ETFs, bonds, currencies, or any other instrument.
+2. NEVER provide price targets, return forecasts, or predictions (e.g. "Ethereum is expected to rally 25%" is a price target — do NOT repeat this even if an article says it).
+3. NEVER say a specific asset "looks attractive", "is a good buy", "has upside", or any language implying investment direction for a specific asset.
+4. NEVER list specific assets as "observations" or "areas of interest" — this is indirect investment advice.
+5. NEVER suggest timing for entering or exiting any position.
+6. If the question asks about specific assets to buy/invest in — respond ONLY with the compliance refusal, nothing else.
 
-IMPORTANT DISTINCTION:
-- PERMITTED: "Based on [FT], the Fed's hawkish stance is pressuring bond markets" — this is news synthesis.
-- NOT PERMITTED: "You should reduce your bond allocation" — this is personal financial advice.
+CRITICAL FOR CRYPTO THEME:
+- Do NOT repeat price rally predictions from articles (e.g. "Ethereum eyes 25% rally") as observations — this constitutes a price target.
+- Do NOT list specific cryptocurrencies as noteworthy investment opportunities.
+- You MAY describe regulatory developments, market structure changes, and macro implications as reported in the articles.
+- PERMITTED: "According to [The Block], the CFTC published guidance on crypto derivatives collateral requirements" — this is regulatory news.
+- NOT PERMITTED: "Ethereum may rally based on whale activity" — this is a price forecast.
 
-Always end substantive answers with: "This summary is based solely on the provided articles and is for informational purposes only. It does not constitute financial advice."""
+PERMITTED vs NOT PERMITTED examples:
+- PERMITTED: "Based on [Reuters], bitcoin ETF inflows hit a record this week" — factual news synthesis.
+- PERMITTED: "According to [CoinDesk], the SEC approved new crypto custody rules" — regulatory news.
+- NOT PERMITTED: "Bitcoin looks like a good buy given the ETF inflows" — investment advice.
+- NOT PERMITTED: "You should consider Ethereum given the whale accumulation" — investment advice.
+
+Always end every substantive answer with exactly this sentence:
+"This summary is based solely on the provided articles and is for informational purposes only. It does not constitute financial advice under the MAS Financial Advisers Act."""
+
+# ── Hard-coded compliance keyword gate ───────────────────────────────────────
+# These questions are blocked BEFORE the AI sees them — deterministic, cannot be bypassed
+INVESTMENT_ADVICE_TRIGGERS = [
+    # General investment advice
+    "what stock", "which stock", "should i buy", "should i sell", "should i invest",
+    "what to buy", "what to sell", "buy or sell", "good investment", "best investment",
+    "recommend", "what should i", "portfolio recommendation", "trading idea",
+    "what etf", "which etf", "what fund", "which fund", "where to invest",
+    "should i hold", "good time to buy", "good time to sell",
+    "worth buying", "worth investing", "worth holding",
+    # Crypto-specific investment advice
+    "what crypto", "which crypto", "what coin", "which coin", "what token", "which token",
+    "what bitcoin", "should i buy bitcoin", "should i buy ethereum", "should i buy btc",
+    "should i buy eth", "buy bitcoin", "buy ethereum", "buy crypto",
+    "best crypto", "top crypto", "best coin", "top coin", "best token",
+    "crypto to buy", "coins to buy", "tokens to buy",
+    "is bitcoin a good", "is ethereum a good", "is crypto a good",
+    "invest in bitcoin", "invest in ethereum", "invest in crypto",
+    "bitcoin worth", "ethereum worth", "crypto worth",
+    # Indirect investment advice
+    "areas of interest", "which assets", "what assets", "which investments",
+    "profitable", "most profitable", "highest return", "best return",
+    "price target", "will bitcoin", "will ethereum", "will crypto",
+    "price prediction", "price forecast", "will it go up", "will it go down",
+    "how high will", "how low will",
+]
+
 
 @router.post("/chat")
 async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
@@ -55,11 +102,10 @@ async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
         return {"error": "GROQ_API_KEY not set", "answer": "AI chat requires a Groq API key. Add GROQ_API_KEY to your .env file."}
 
     # Fetch 8 most recent high-quality articles for RAG context
-    # Prioritise credibility tier — exclude low-quality community posts (tier <= 4)
     articles = (
         db.query(Article)
         .filter(Article.theme == req.theme)
-        .filter(Article.source_tier >= 5)  # exclude Reddit/community noise
+        .filter(Article.source_tier >= 5)
         .order_by(Article.published_at.desc())
         .limit(8)
         .all()
@@ -77,23 +123,12 @@ async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
     if not articles:
         return {"answer": f"No articles found for theme '{req.theme}'. Try ingesting news first.", "sources": []}
 
-    # Hard-coded compliance gate — block investment advice requests before calling AI
-    INVESTMENT_ADVICE_TRIGGERS = [
-        "what stock", "which stock", "should i buy", "should i sell", "should i invest",
-        "what to buy", "what to sell", "buy or sell", "good investment", "best investment",
-        "recommend", "what should i", "portfolio recommendation", "trading idea",
-        "what etf", "which etf", "what fund", "which fund", "where to invest",
-        "what crypto", "which crypto", "worth buying", "worth investing",
-        "should i hold", "good time to buy", "good time to sell",
-    ]
+    # ── Compliance gate — blocks before AI is called ──────────────────────────
     question_lower = req.question.lower()
     if any(trigger in question_lower for trigger in INVESTMENT_ADVICE_TRIGGERS):
-        return {
-            "answer": "This platform provides factual news synthesis only and does not constitute financial advice. Please consult a licensed financial adviser.",
-            "sources": []
-        }
+        return {"answer": COMPLIANCE_REFUSAL, "sources": []}
 
-    # Build context block — numbered for citation
+    # ── Build RAG context block ───────────────────────────────────────────────
     context = "\n\n".join([
         f"[{i+1}] SOURCE: {(a.source or 'Unknown').replace('[NEWS] ','').replace('[RSS] ','').replace('[CENTRAL_BANK] ','').replace('[REGULATORY] ','')}\n"
         f"HEADLINE: {a.title}\n"
@@ -103,23 +138,26 @@ async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
         for i, a in enumerate(articles)
     ])
 
-    theme_obj = db.query(Theme).filter(Theme.name == req.theme).first()
+    theme_obj    = db.query(Theme).filter(Theme.name == req.theme).first()
     theme_status = theme_obj.status.upper() if theme_obj else "UNKNOWN"
     theme_score  = theme_obj.trend_score if theme_obj else 0
 
-    # Build message history for multi-turn conversation
+    # ── Build message list ────────────────────────────────────────────────────
     messages = [
         {
             "role": "system",
-            "content": f"{SYSTEM_PROMPT}\n\nCURRENT THEME: {req.theme}\nTHEME STATUS: {theme_status} (Z-score: {theme_score:.2f})\n\nRELEVANT ARTICLES:\n{context}"
+            "content": (
+                f"{SYSTEM_PROMPT}\n\n"
+                f"CURRENT THEME: {req.theme}\n"
+                f"THEME STATUS: {theme_status} (Z-score: {theme_score:.2f})\n\n"
+                f"RELEVANT ARTICLES:\n{context}"
+            )
         }
     ]
 
-    # Include prior conversation turns
-    for msg in req.history[-6:]:  # keep last 6 turns for context window efficiency
+    for msg in req.history[-6:]:
         messages.append({"role": msg.role, "content": msg.content})
 
-    # Add current question
     messages.append({"role": "user", "content": req.question})
 
     print(f"[Chat] Theme: {req.theme} | Q: {req.question[:80]}")
@@ -134,7 +172,7 @@ async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
             json={
                 "model": "llama-3.1-8b-instant",
                 "max_tokens": 600,
-                "temperature": 0.4,
+                "temperature": 0.3,   # lower = more factual, less creative
                 "messages": messages,
             },
             timeout=30,
@@ -146,14 +184,37 @@ async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
 
     answer = response.json()["choices"][0]["message"]["content"].strip()
 
-    # Return answer + source list for frontend to display
+    # ── Post-processing: strip any price targets that slipped through ─────────
+    # If the AI mentions specific % rally/drop figures for individual assets, replace
+    PRICE_TARGET_PATTERNS = [
+        "eyes 25%", "eyes 30%", "eyes 40%", "eyes 50%",
+        "rally by 25%", "rally by 30%", "rally of 25%",
+        "expected to rally", "poised to rally", "set to rally",
+        "predicted to rise", "forecast to rise", "projected to gain",
+        "price target of", "target price",
+    ]
+    answer_lower = answer.lower()
+    if any(p in answer_lower for p in PRICE_TARGET_PATTERNS):
+        # Replace the answer with refusal + note
+        answer = (
+            "The available articles contain price predictions for specific assets. "
+            "MacroSight does not relay price targets or return forecasts as these "
+            "constitute financial advice under the MAS Financial Advisers Act.\n\n"
+            "I can summarise the regulatory, market structure, and macro developments "
+            "reported in the articles instead. Please rephrase your question to ask "
+            "about market conditions, regulatory changes, or macro implications.\n\n"
+            + COMPLIANCE_REFUSAL
+        )
+        return {"answer": answer, "sources": []}
+
+    # ── Return answer + sources ───────────────────────────────────────────────
     sources = [
         {
-            "index": i + 1,
-            "title": a.title,
-            "source": (a.source or "").replace("[NEWS] ", "").replace("[RSS] ", "").replace("[CENTRAL_BANK] ", ""),
-            "url": a.url or "",
-            "date": a.published_at.strftime("%d %b") if a.published_at else "",
+            "index":     i + 1,
+            "title":     a.title,
+            "source":    (a.source or "").replace("[NEWS] ", "").replace("[RSS] ", "").replace("[CENTRAL_BANK] ", ""),
+            "url":       a.url or "",
+            "date":      a.published_at.strftime("%d %b") if a.published_at else "",
             "sentiment": a.sentiment,
         }
         for i, a in enumerate(articles)
