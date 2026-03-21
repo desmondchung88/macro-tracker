@@ -45,14 +45,25 @@ async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
     if not api_key:
         return {"error": "GROQ_API_KEY not set", "answer": "AI chat requires a Groq API key. Add GROQ_API_KEY to your .env file."}
 
-    # Fetch 8 most recent high-quality articles for this theme
+    # Fetch 8 most recent high-quality articles for RAG context
+    # Prioritise credibility tier — exclude low-quality community posts (tier <= 4)
     articles = (
         db.query(Article)
         .filter(Article.theme == req.theme)
+        .filter(Article.source_tier >= 5)  # exclude Reddit/community noise
         .order_by(Article.published_at.desc())
         .limit(8)
         .all()
     )
+    # Fallback: if fewer than 3 quality articles, include all sources
+    if len(articles) < 3:
+        articles = (
+            db.query(Article)
+            .filter(Article.theme == req.theme)
+            .order_by(Article.published_at.desc())
+            .limit(8)
+            .all()
+        )
 
     if not articles:
         return {"answer": f"No articles found for theme '{req.theme}'. Try ingesting news first.", "sources": []}
