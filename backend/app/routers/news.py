@@ -809,6 +809,98 @@ def get_source_tier(source: str) -> int:
             return tier
     return SOURCE_TIER["_default"]
 
+# ── Batch ingestion helpers ───────────────────────────────────────────────────
+def prepare_article(db: Session, title: str, content: str, source: str,
+                    url: str, published_at, source_type: str = "news") -> dict | None:
+    """
+    Run all filtering/dedup checks WITHOUT calling FinBERT.
+    Returns a candidate dict if the article should be saved, None if rejected.
+    This lets us collect all valid candidates then batch-score them in one API call.
+    """
+    if not title or title == "[Removed]" or len(title) < 10:
+        return None
+
+    # Source quality gate
+    if source_type not in ("central_bank", "regulatory"):
+        if not is_allowed_source(url or "", source or ""):
+            return None
+
+    theme_name = classify_theme(title, content or "")
+    if theme_name == "Other":
+        return None
+
+    # Hard dedup on URL
+    if url and db.query(Article).filter(Article.url == url).first():
+        return None
+
+    # Exact title dedup
+    if db.query(Article).filter(Article.title == title).first():
+        return None
+
+    # Fuzzy title dedup
+    norm = normalise_title(title)
+    recent_titles = db.query(Article.title).order_by(Article.id.desc()).limit(500).all()
+    for (existing_title,) in recent_titles:
+        sim = levenshtein_similarity(norm, normalise_title(existing_title))
+        if sim > 0.75:
+            return None
+
+    return {
+        "title":        title,
+        "content":      content,
+        "source":       source,
+        "url":          url,
+        "published_at": published_at,
+        "source_type":  source_type,
+        "theme":        theme_name,
+    }
+
+
+async def bulk_save_articles(db: Session, candidates: list[dict]) -> int:
+    """
+    Batch-scores all candidates with ONE HuggingFace API call (chunked),
+    then bulk-inserts. Much faster than one FinBERT call per article.
+    """
+    if not candidates:
+        return 0
+
+    from app.sentiment_engine import finbert_batch_score
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+    from app.models import Theme as ThemeModel
+
+    titles = [c["title"] for c in candidates]
+    scores = await finbert_batch_score(titles)  # 1-5 API calls for all articles
+
+    saved = 0
+    for candidate, (sentiment, method) in zip(candidates, scores):
+        source_type = candidate["source_type"]
+        theme_name  = candidate["theme"]
+
+        db.add(Article(
+            title        = candidate["title"],
+            content      = candidate["content"],
+            source       = f"[{source_type.upper()}] {candidate['source']}",
+            url          = candidate["url"],
+            published_at = candidate["published_at"],
+            theme        = theme_name,
+            sentiment    = sentiment,
+            source_tier  = get_source_tier(candidate["source"]),
+        ))
+
+        stmt = pg_insert(ThemeModel.__table__).values(
+            name=theme_name, article_count=1, trend_score=0, status="neutral"
+        ).on_conflict_do_update(
+            index_elements=["name"],
+            set_={"article_count": ThemeModel.__table__.c.article_count + 1}
+        )
+        db.execute(stmt)
+        saved += 1
+
+    db.commit()
+    print(f"[Ingest] Bulk saved {saved} articles")
+    return saved
+
+
 def save_article(db: Session, title: str, content: str, source: str,
                  url: str, published_at, source_type: str = "news") -> bool:
     if not title or title == "[Removed]" or len(title) < 10:
@@ -1063,28 +1155,219 @@ async def fetch_from_gnews(db: Session) -> int:
     return saved
 
 # ── Master ingestion ──────────────────────────────────────────────────────────
+async def fetch_raw_newsapi() -> list[dict]:
+    """Fetch raw articles from NewsAPI without saving — returns candidate dicts."""
+    api_key = os.getenv("NEWS_API_KEY")
+    if not api_key:
+        return []
+    raw = []
+    async with httpx.AsyncClient() as client:
+        for query in MACRO_QUERIES:
+            try:
+                r = await client.get(
+                    "https://newsapi.org/v2/everything",
+                    params={"q": query, "apiKey": api_key, "language": "en",
+                            "sortBy": "publishedAt", "pageSize": 10},
+                    timeout=10,
+                )
+                if r.status_code == 200:
+                    for a in r.json().get("articles", []):
+                        raw.append({
+                            "title": a.get("title", ""),
+                            "content": a.get("description", ""),
+                            "source": a.get("source", {}).get("name", "NewsAPI"),
+                            "url": a.get("url", ""),
+                            "published_at": a.get("publishedAt"),
+                            "source_type": "news",
+                        })
+            except Exception:
+                continue
+    return raw
+
+
+async def fetch_raw_rss_feeds() -> list[dict]:
+    """Fetch raw articles from RSS feeds."""
+    raw = []
+    async def _fetch(client, name, url, source_type="news"):
+        try:
+            r = await client.get(url, timeout=10)
+            if r.status_code != 200:
+                return
+            root = ET.fromstring(r.text)
+            ns = {"atom": "http://www.w3.org/2005/Atom"}
+            items = root.findall(".//item") or root.findall(".//atom:entry", ns)
+            for item in items[:20]:
+                title = (getattr(item.find("title"), "text", "") or
+                         getattr(item.find("atom:title", ns), "text", "") or "").strip()
+                link  = (getattr(item.find("link"), "text", "") or
+                         (item.find("atom:link", ns) or {}).get("href", "") or "").strip()
+                desc  = (getattr(item.find("description"), "text", "") or
+                         getattr(item.find("atom:summary", ns), "text", "") or "").strip()
+                pub   = (getattr(item.find("pubDate"), "text", "") or
+                         getattr(item.find("atom:updated", ns), "text", "") or
+                         datetime.now(timezone.utc))
+                if title:
+                    raw.append({"title": title, "content": desc, "source": name,
+                                "url": link, "published_at": pub, "source_type": source_type})
+        except Exception:
+            pass
+
+    async with httpx.AsyncClient(follow_redirects=True) as client:
+        tasks = (
+            [_fetch(client, n, u) for n, u in RSS_FEEDS] +
+            [_fetch(client, n, u, "central_bank") for n, u in CENTRAL_BANK_FEEDS] +
+            [_fetch(client, n, u, "regulatory") for n, u in REGULATORY_FEEDS]
+        )
+        await asyncio.gather(*tasks)
+    return raw
+
+
+async def fetch_raw_reddit() -> list[dict]:
+    """Fetch raw Reddit posts."""
+    raw = []
+    headers = {"User-Agent": "MacroSight/1.0 (macro economics research tool)"}
+    async def _fetch(client, name, url):
+        try:
+            r = await client.get(url, timeout=10)
+            if r.status_code != 200:
+                return
+            for post in r.json().get("data", {}).get("children", []):
+                d = post.get("data", {})
+                title = d.get("title", "")
+                score = d.get("score", 0)
+                if score < 10 or not title:
+                    continue
+                link = f"https://reddit.com{d.get('permalink', '')}"
+                selftext = (d.get("selftext", "") or "")[:200]
+                pub = datetime.fromtimestamp(d.get("created_utc", 0), tz=timezone.utc)
+                raw.append({"title": title,
+                            "content": f"[Reddit {name} | {score} upvotes] {selftext}",
+                            "source": name, "url": link,
+                            "published_at": pub, "source_type": "community"})
+        except Exception:
+            pass
+    async with httpx.AsyncClient(headers=headers, follow_redirects=True) as client:
+        await asyncio.gather(*[_fetch(client, n, u) for n, u in REDDIT_SUBS])
+    return raw
+
+
+async def fetch_raw_youtube() -> list[dict]:
+    """Fetch raw YouTube video titles."""
+    api_key = os.getenv("YOUTUBE_API_KEY")
+    if not api_key:
+        return []
+    raw = []
+    async with httpx.AsyncClient() as client:
+        for channel_name, channel_id in YOUTUBE_CHANNELS:
+            try:
+                r = await client.get(
+                    "https://www.googleapis.com/youtube/v3/search",
+                    params={"key": api_key, "channelId": channel_id,
+                            "part": "snippet", "order": "date",
+                            "maxResults": 10, "type": "video"},
+                    timeout=10,
+                )
+                if r.status_code != 200:
+                    continue
+                for item in r.json().get("items", []):
+                    snippet = item.get("snippet", {})
+                    title = snippet.get("title", "")
+                    desc  = snippet.get("description", "")[:300]
+                    vid_id = item.get("id", {}).get("videoId", "")
+                    url    = f"https://youtube.com/watch?v={vid_id}"
+                    pub    = snippet.get("publishedAt", datetime.now(timezone.utc))
+                    if title:
+                        raw.append({"title": f"[VIDEO] {title}", "content": desc,
+                                    "source": channel_name, "url": url,
+                                    "published_at": pub, "source_type": "video"})
+            except Exception:
+                continue
+    return raw
+
+
+async def fetch_raw_gnews() -> list[dict]:
+    """Fetch raw GNews articles."""
+    api_key = os.getenv("GNEWS_API_KEY")
+    if not api_key:
+        return []
+    raw = []
+    async with httpx.AsyncClient() as client:
+        for query in ["inflation economy", "central bank rates", "emerging markets", "china economy", "bitcoin crypto"]:
+            try:
+                r = await client.get("https://gnews.io/api/v4/search",
+                    params={"q": query, "token": api_key, "lang": "en", "max": 10}, timeout=10)
+                if r.status_code == 200:
+                    for a in r.json().get("articles", []):
+                        raw.append({
+                            "title": a.get("title", ""),
+                            "content": a.get("description", ""),
+                            "source": a.get("source", {}).get("name", "GNews"),
+                            "url": a.get("url", ""),
+                            "published_at": a.get("publishedAt"),
+                            "source_type": "news",
+                        })
+            except Exception:
+                continue
+    return raw
+
+
 async def fetch_and_store_news(db: Session):
-    # Run all sources in parallel
-    results = await asyncio.gather(
-        fetch_from_newsapi(db),
-        fetch_from_rss(db),
-        fetch_from_central_banks(db),
-        fetch_from_regulatory(db),
-        fetch_from_reddit(db),
-        fetch_from_youtube(db),
-        fetch_from_gnews(db),
+    """
+    Refactored batch pipeline:
+    Step 1 — Fetch raw articles from all 7 sources in parallel (no FinBERT yet)
+    Step 2 — Filter/dedup candidates (fast, no API calls)
+    Step 3 — Batch score all candidates with FinBERT (1-5 API calls total)
+    Step 4 — Bulk insert to database
+    Step 5 — Recalculate Bollinger Band trends
+
+    Before: 270 articles × 1 API call each = 270 API calls
+    After:  270 articles ÷ 64 per chunk   = 5 API calls  (~10x faster)
+    """
+    print("[Ingest] Step 1: Fetching from all sources in parallel...")
+    raw_results = await asyncio.gather(
+        fetch_raw_newsapi(),
+        fetch_raw_rss_feeds(),
+        fetch_raw_reddit(),
+        fetch_raw_youtube(),
+        fetch_raw_gnews(),
     )
 
-    labels = ["NewsAPI", "RSS", "Central Banks", "Regulatory", "Reddit", "YouTube", "GNews"]
-    db.commit()
+    all_raw = []
+    for result in raw_results:
+        all_raw.extend(result)
+    print(f"[Ingest] Step 1 complete: {len(all_raw)} raw articles fetched")
 
-    total = sum(results)
-    breakdown = {labels[i]: results[i] for i in range(len(labels))}
-    print(f"Ingested {total} new articles: {breakdown}")
+    print("[Ingest] Step 2: Filtering and deduplicating candidates...")
+    candidates = []
+    seen_titles = set()
+    for a in all_raw:
+        title = a.get("title", "")
+        if not title or title in seen_titles:
+            continue
+        seen_titles.add(title)
+        candidate = prepare_article(
+            db,
+            title,
+            a.get("content", ""),
+            a.get("source", ""),
+            a.get("url", ""),
+            a.get("published_at"),
+            a.get("source_type", "news"),
+        )
+        if candidate:
+            candidates.append(candidate)
 
+    print(f"[Ingest] Step 2 complete: {len(candidates)} candidates passed filters")
+
+    print(f"[Ingest] Step 3+4: Batch scoring {len(candidates)} articles with FinBERT...")
+    saved = await bulk_save_articles(db, candidates)
+    print(f"[Ingest] Step 3+4 complete: {saved} articles saved")
+
+    print("[Ingest] Step 5: Recalculating Bollinger Band trends...")
     from app.trend_engine import recalculate_all_themes
     recalculate_all_themes(db)
-    return breakdown
+    print("[Ingest] Complete.")
+    return {"saved": saved, "candidates": len(candidates), "raw_fetched": len(all_raw)}
 
 @router.post("/ingest")
 async def ingest_news(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):

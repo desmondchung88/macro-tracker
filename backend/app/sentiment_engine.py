@@ -213,3 +213,106 @@ def get_sentiment_method() -> str:
     if FINBERT_LOCAL:
         return "FinBERT (ProsusAI/finbert) — local transformers pipeline"
     return "Weighted keyword scorer (set HUGGINGFACE_API_KEY to upgrade to FinBERT)"
+
+
+# ── Batch scoring — 1 API call for N headlines ───────────────────────────────
+async def finbert_batch_score(titles: list[str]) -> list[tuple[float, str]]:
+    """
+    Score a batch of headlines in one HuggingFace API call.
+    Splits into chunks of 64 to stay within HF free tier limits.
+    Falls back to keyword scorer for each title if API unavailable.
+
+    Returns: list of (score, method) tuples in same order as input titles.
+    """
+    if not titles:
+        return []
+
+    BATCH_SIZE = 64  # safe limit under HF free tier cap of ~100
+
+    # Tier 2: local model batch
+    if FINBERT_LOCAL and not HF_API_KEY:
+        pipe = _load_local_pipeline()
+        if pipe:
+            try:
+                results = []
+                for i in range(0, len(titles), BATCH_SIZE):
+                    chunk = [t.strip()[:512] for t in titles[i:i+BATCH_SIZE]]
+                    outputs = pipe(chunk)
+                    for out in outputs:
+                        scores = out if isinstance(out, list) else [out]
+                        results.append((_scores_to_float(scores), "finbert-local"))
+                logger.info(f"[FinBERT-local-batch] Scored {len(titles)} titles")
+                return results
+            except Exception as e:
+                logger.warning(f"[FinBERT-local-batch] Failed: {e}")
+
+    # Tier 1: HuggingFace API batch
+    if HF_API_KEY:
+        all_scores: list[tuple[float, str]] = []
+        chunks = [titles[i:i+BATCH_SIZE] for i in range(0, len(titles), BATCH_SIZE)]
+        logger.info(f"[FinBERT-batch] Scoring {len(titles)} titles in {len(chunks)} chunk(s)")
+
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            for chunk_idx, chunk in enumerate(chunks):
+                inputs = [t.strip()[:512] for t in chunk]
+                try:
+                    resp = await client.post(
+                        HF_API_URL,
+                        headers={"Authorization": f"Bearer {HF_API_KEY}"},
+                        json={"inputs": inputs},
+                    )
+
+                    if resp.status_code == 503:
+                        # Model cold-starting — wait and retry once
+                        logger.warning(f"[FinBERT-batch] Chunk {chunk_idx+1}: model loading, retrying in 15s...")
+                        await asyncio.sleep(15)
+                        resp = await client.post(
+                            HF_API_URL,
+                            headers={"Authorization": f"Bearer {HF_API_KEY}"},
+                            json={"inputs": inputs},
+                            timeout=30.0,
+                        )
+
+                    if resp.status_code == 429:
+                        logger.warning(f"[FinBERT-batch] Chunk {chunk_idx+1}: rate limited, falling back to keyword")
+                        for t in chunk:
+                            from app.routers.news import score_sentiment as _kw
+                            all_scores.append((_kw(t, ""), "keyword"))
+                        continue
+
+                    if resp.status_code != 200:
+                        logger.warning(f"[FinBERT-batch] Chunk {chunk_idx+1}: error {resp.status_code}")
+                        for t in chunk:
+                            from app.routers.news import score_sentiment as _kw
+                            all_scores.append((_kw(t, ""), "keyword"))
+                        continue
+
+                    data = resp.json()
+                    # HF returns list of lists when batch input is sent
+                    # e.g. [[{label,score},{label,score},{label,score}], [...], ...]
+                    for item in data:
+                        scores = item if isinstance(item, list) else [item]
+                        all_scores.append((_scores_to_float(scores), "finbert-api"))
+
+                    logger.info(f"[FinBERT-batch] Chunk {chunk_idx+1}/{len(chunks)}: {len(chunk)} titles scored")
+
+                except httpx.TimeoutException:
+                    logger.warning(f"[FinBERT-batch] Chunk {chunk_idx+1}: timeout, falling back to keyword")
+                    for t in chunk:
+                        from app.routers.news import score_sentiment as _kw
+                        all_scores.append((_kw(t, ""), "keyword"))
+                except Exception as e:
+                    logger.warning(f"[FinBERT-batch] Chunk {chunk_idx+1}: {e}, falling back to keyword")
+                    for t in chunk:
+                        from app.routers.news import score_sentiment as _kw
+                        all_scores.append((_kw(t, ""), "keyword"))
+
+        finbert_count = sum(1 for _, m in all_scores if m == "finbert-api")
+        keyword_count = sum(1 for _, m in all_scores if m == "keyword")
+        logger.info(f"[FinBERT-batch] Complete: {finbert_count} FinBERT, {keyword_count} keyword fallback")
+        return all_scores
+
+    # Tier 3: all keyword fallback
+    logger.info(f"[Keyword-batch] Scoring {len(titles)} titles via keyword scorer")
+    from app.routers.news import score_sentiment as _kw
+    return [(_kw(t, ""), "keyword") for t in titles]
