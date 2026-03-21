@@ -36,11 +36,11 @@ def get_articles(
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         query = query.filter(Article.published_at >= cutoff)
 
-    # Sort by source credibility tier first, then recency
-    # Reuters/Bloomberg surfaces above Reddit in the feed
+    # Sort by date first, then source credibility tier as tiebreaker
+    # Most recent articles appear at top — within the same day, Reuters beats Reddit
     articles = query.order_by(
-        desc(Article.source_tier),
-        desc(Article.published_at)
+        desc(Article.published_at),
+        desc(Article.source_tier)
     ).offset(offset).limit(limit).all()
 
     total = query.count()
