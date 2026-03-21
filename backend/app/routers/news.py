@@ -431,6 +431,19 @@ def score_sentiment(title: str, content: str) -> float:
                 "missile", "nuclear", "aggression", "creeping", "rivalry"]
     score += sum(-0.3 for w in geo_risk if w in title_lower)
 
+    # Market direction phrases — explicitly bearish
+    bearish_phrases = [
+        "ends down", "ends lower", "falls lower", "closes lower", "closes down",
+        "no rate cuts", "rate cuts before 2027", "no cuts before",
+        "sells off", "drops sharply", "plunges", "tumbles",
+        "deep uncertainty", "doesn't know what's going on",
+    ]
+    score += sum(-0.4 for p in bearish_phrases if p in text)
+
+    # "Bullish" keyword override — if title says "ends down/lower", suppress bullish score
+    if any(p in title_lower for p in ["ends down", "ends lower", "closes down", "falls"]):
+        score = min(score, -0.2)  # force at least slightly bearish
+
     # Inflation spike phrases — bearish regardless of other signals
     inflation_spike = ["quickest jump", "fastest rise", "prices surge", "prices soar",
                        "highest in", "multi-year high", "decades high"]
@@ -521,7 +534,7 @@ def save_article(db: Session, title: str, content: str, source: str,
     recent_titles = db.query(Article.title).order_by(Article.id.desc()).limit(500).all()
     for (existing_title,) in recent_titles:
         sim = levenshtein_similarity(norm, normalise_title(existing_title))
-        if sim > 0.85:  # 85% similarity = near-duplicate
+        if sim > 0.75:  # 75% similarity = near-duplicate (catches title prefix variations)
             return False
 
     sentiment, sent_method = finbert_score_sync(title, content or "")
