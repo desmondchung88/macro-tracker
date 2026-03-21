@@ -376,10 +376,9 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
               {msg.content}
             </div>
 
-            {/* Sources — expandable */}
+            {/* Sources — expandable — only hide on hard compliance refusal, not normal disclaimer */}
             {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 &&
-             !msg.content.includes('does not constitute financial advice') &&
-             !msg.content.includes('Please consult a licensed financial adviser') && (
+             !msg.content.startsWith('This platform provides factual news synthesis only') && (
               <div style={{ marginLeft: '1.75rem', padding: '0.625rem 0.875rem', borderRadius: '6px', background: '#020912', border: '1px solid #0f2040' }}>
                 <div style={{ fontSize: '0.62rem', color: '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 700, marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                   <span>📎</span> Context articles used ({msg.sources.length})
