@@ -379,9 +379,10 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
             {/* Sources — expandable */}
             {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 &&
              msg.sources[0] && !msg.content.startsWith('This platform provides factual news synthesis only') && (() => {
+               const PREVIEW_COUNT = 4
                const isExpanded = !!expandedSources[idx]
-               const shown = isExpanded ? msg.sources : msg.sources.slice(0, 4)
-               const hidden = msg.sources.length - 4
+               const shown = isExpanded ? msg.sources : msg.sources.slice(0, PREVIEW_COUNT)
+               const hidden = msg.sources.length - PREVIEW_COUNT
                return (
                  <div style={{ marginLeft: '1.75rem', padding: '0.625rem 0.875rem', borderRadius: '6px', background: '#020912', border: '1px solid #0f2040' }}>
                    <div style={{ fontSize: '0.62rem', color: '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 700, marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -411,12 +412,16 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
                        </div>
                      ))}
                    </div>
-                   {hidden > 0 && (
+                   {msg.sources.length > PREVIEW_COUNT && (
                      <button
                        onClick={() => setExpandedSources(prev => ({ ...prev, [idx]: !isExpanded }))}
-                       style={{ marginTop: '0.6rem', display: 'block', background: 'none', border: '1px solid #1e3a5f', borderRadius: '4px', color: '#60a5fa', fontSize: '0.65rem', padding: '0.25rem 0.75rem', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600 }}
+                       style={{ marginTop: '0.6rem', display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'none', border: '1px solid #1e3a5f', borderRadius: '4px', color: '#60a5fa', fontSize: '0.65rem', padding: '0.25rem 0.75rem', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, transition: 'border-color 0.15s' }}
+                       onMouseEnter={e => (e.currentTarget.style.borderColor = '#3b82f6')}
+                       onMouseLeave={e => (e.currentTarget.style.borderColor = '#1e3a5f')}
                      >
-                       {isExpanded ? '▲ Show less' : `▼ Show ${hidden} more article${hidden > 1 ? 's' : ''}`}
+                       {isExpanded
+                         ? <><span>▲</span> Show less</>
+                         : <><span>▼</span> Show {hidden} more article{hidden > 1 ? 's' : ''}</>}
                      </button>
                    )}
                  </div>
