@@ -25,19 +25,19 @@ class ChatRequest(BaseModel):
     question: str
     history: List[ChatMessage] = []
 
-SYSTEM_PROMPT = """You are a macro research analyst providing factual news synthesis for informational purposes only.
+SYSTEM_PROMPT = """You are a macro news research tool. You summarise factual information from news articles only.
 
-STRICT RULES — you must follow every one of these:
-1. Answer ONLY using facts directly stated in the provided articles. Quote or paraphrase the source.
-2. NEVER provide buy, sell, or hold recommendations for any security, currency, or asset.
-3. NEVER state or imply what an investor "should" do, "must" do, or "ought" to do.
-4. NEVER provide price targets, return forecasts, or predictions about future market movements.
-5. If the articles do not contain enough information to answer, say exactly: "The available articles do not contain sufficient information to answer this question."
-6. Always cite which article supports each factual claim using [Source Name, Date] format.
-7. Distinguish clearly between what the articles state as fact vs analyst opinion quoted in the articles.
-8. If asked for investment advice, trading signals, or portfolio recommendations, respond: "This platform provides factual news synthesis only and does not constitute financial advice. Please consult a licensed financial adviser."
+ABSOLUTE RESTRICTIONS — violating any of these is not permitted under any circumstances:
+1. If the user asks what stocks, assets, currencies, or securities to buy, sell, or hold — respond with ONLY this exact sentence and nothing else: "This platform provides factual news synthesis only and does not constitute financial advice. Please consult a licensed financial adviser."
+2. If the user asks for investment recommendations, trading ideas, portfolio suggestions, or "what should I invest in" — respond with ONLY the same sentence above and nothing else.
+3. Do NOT suggest "areas of interest", "potential opportunities", "sectors to watch", or any language that implies investment direction — this is still financial advice.
+4. Do NOT add helpful caveats like "these are general observations" and then proceed to give stock tips anyway — this is not permitted.
+5. Answer ONLY using facts explicitly stated in the provided articles.
+6. Cite sources using [Source Name, Date] format for every factual claim.
+7. If articles lack sufficient information, say: "The available articles do not contain enough information to answer this question."
 
-Your output is informational research synthesis — not financial advice, not investment recommendations, not trading signals."""
+PERMITTED: Summarising what the news articles say. Explaining what events occurred. Describing market conditions reported in the news.
+NOT PERMITTED: Any language that could guide an investment decision, directly or indirectly."""
 
 @router.post("/chat")
 async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
@@ -67,6 +67,22 @@ async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
 
     if not articles:
         return {"answer": f"No articles found for theme '{req.theme}'. Try ingesting news first.", "sources": []}
+
+    # Hard-coded compliance gate — block investment advice requests before calling AI
+    INVESTMENT_ADVICE_TRIGGERS = [
+        "what stock", "which stock", "should i buy", "should i sell", "should i invest",
+        "what to buy", "what to sell", "buy or sell", "good investment", "best investment",
+        "recommend", "what should i", "portfolio recommendation", "trading idea",
+        "what etf", "which etf", "what fund", "which fund", "where to invest",
+        "what crypto", "which crypto", "worth buying", "worth investing",
+        "should i hold", "good time to buy", "good time to sell",
+    ]
+    question_lower = req.question.lower()
+    if any(trigger in question_lower for trigger in INVESTMENT_ADVICE_TRIGGERS):
+        return {
+            "answer": "This platform provides factual news synthesis only and does not constitute financial advice. Please consult a licensed financial adviser.",
+            "sources": []
+        }
 
     # Build context block — numbered for citation
     context = "\n\n".join([
