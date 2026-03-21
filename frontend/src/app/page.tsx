@@ -255,6 +255,7 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
   const [messages, setMessages] = useState<ChatMsg[]>([])
   const [input, setInput]       = useState('')
   const [loading, setLoading]   = useState(false)
+  const [expandedSources, setExpandedSources] = useState<Record<number,boolean>>({})
   const bottomRef               = useRef<HTMLDivElement>(null)
   const inputRef                = useRef<HTMLInputElement>(null)
 
@@ -375,14 +376,16 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
               {msg.content}
             </div>
 
-            {/* Sources */}
-            {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 && (
+            {/* Sources — expandable */}
+            {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 &&
+             !msg.content.includes('does not constitute financial advice') &&
+             !msg.content.includes('Please consult a licensed financial adviser') && (
               <div style={{ marginLeft: '1.75rem', padding: '0.625rem 0.875rem', borderRadius: '6px', background: '#020912', border: '1px solid #0f2040' }}>
                 <div style={{ fontSize: '0.62rem', color: '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 700, marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                   <span>📎</span> Context articles used ({msg.sources.length})
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                  {msg.sources.slice(0, 4).map((s: any, si: number) => (
+                  {(expandedSources[idx] ? msg.sources : msg.sources.slice(0, 4)).map((s: any, si: number) => (
                     <div key={si} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                       <span style={{ fontSize: '0.62rem', color: '#1d4ed8', fontFamily: 'monospace', fontWeight: 700, flexShrink: 0, marginTop: '0.1rem' }}>[{s.index}]</span>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.05rem' }}>
@@ -393,11 +396,26 @@ function DeepDiveChat({ theme }: { theme: Theme }) {
                         ) : (
                           <span style={{ fontSize: '0.72rem', color: '#60a5fa', lineHeight: 1.4 }}>{s.title?.slice(0, 70)}</span>
                         )}
-                        <span style={{ fontSize: '0.62rem', color: '#334155' }}>{s.source} · {s.date}</span>
+                        <span style={{ fontSize: '0.62rem', color: '#334155' }}>
+                          {s.source} · {s.date}
+                          {s.sentiment !== undefined && (
+                            <span style={{ marginLeft: '0.4rem', color: s.sentiment > 0.2 ? '#10b981' : s.sentiment < -0.2 ? '#ef4444' : '#64748b', fontWeight: 600 }}>
+                              {s.sentiment > 0.2 ? '↑ Bullish' : s.sentiment < -0.2 ? '↓ Bearish' : '→ Neutral'}
+                            </span>
+                          )}
+                        </span>
                       </div>
                     </div>
                   ))}
                 </div>
+                {msg.sources.length > 4 && (
+                  <button
+                    onClick={() => setExpandedSources(prev => ({ ...prev, [idx]: !prev[idx] }))}
+                    style={{ marginTop: '0.5rem', background: 'none', border: '1px solid #1e3a5f', borderRadius: '4px', color: '#60a5fa', fontSize: '0.65rem', padding: '0.2rem 0.6rem', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, letterSpacing: '0.03em' }}
+                  >
+                    {expandedSources[idx] ? '▲ Show less' : `▼ Show ${msg.sources.length - 4} more articles`}
+                  </button>
+                )}
               </div>
             )}
           </div>
