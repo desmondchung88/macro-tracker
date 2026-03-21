@@ -840,6 +840,10 @@ def get_source_tier(source: str) -> int:
     return SOURCE_TIER["_default"]
 
 # ── Batch ingestion helpers ───────────────────────────────────────────────────
+# Maximum article age — reject anything older than this
+# Keeps the correlation network time series clean and gap-free
+MAX_ARTICLE_AGE_DAYS = 14
+
 def prepare_article(db: Session, title: str, content: str, source: str,
                     url: str, published_at, source_type: str = "news") -> dict | None:
     """
@@ -849,6 +853,30 @@ def prepare_article(db: Session, title: str, content: str, source: str,
     """
     if not title or title == "[Removed]" or len(title) < 10:
         return None
+
+    # ── Age gate — reject articles older than MAX_ARTICLE_AGE_DAYS ───────────
+    # This prevents old Fed/ECB research papers from creating timeline gaps
+    # that break the Pearson correlation network calculations
+    if published_at:
+        try:
+            if isinstance(published_at, str):
+                from dateutil import parser as dateparser
+                pub_dt = dateparser.parse(published_at)
+                if pub_dt and pub_dt.tzinfo is None:
+                    pub_dt = pub_dt.replace(tzinfo=timezone.utc)
+            elif isinstance(published_at, datetime):
+                pub_dt = published_at
+                if pub_dt.tzinfo is None:
+                    pub_dt = pub_dt.replace(tzinfo=timezone.utc)
+            else:
+                pub_dt = None
+
+            if pub_dt:
+                age_days = (datetime.now(timezone.utc) - pub_dt).days
+                if age_days > MAX_ARTICLE_AGE_DAYS:
+                    return None  # too old — would create gap in timeline
+        except Exception:
+            pass  # if we can't parse the date, allow the article through
 
     # Source quality gate
     if source_type not in ("central_bank", "regulatory"):
