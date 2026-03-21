@@ -24,23 +24,46 @@ MACRO_QUERIES = [
     "Fed rate cut 2025 2026 expectations",
     "Powell testimony Congress economy",
     "quantitative tightening balance sheet fed",
-    # China Economic Slowdown
+    # China Economic Slowdown — expanded
     "China economy GDP slowdown 2026",
     "China factory output manufacturing PMI",
     "PBOC yuan renminbi policy stimulus",
     "China deflation consumer spending weak",
     "China property market real estate crisis",
     "China trade surplus exports record",
-    # European Energy Crisis
+    "China economic policy beijing stimulus",
+    "yuan dollar exchange rate China",
+    "China trade tariffs US exports",
+    "China retail sales consumption growth",
+    "China unemployment jobs economy",
+    "China stock market Shanghai equities",
+    # European Energy Crisis — expanded
     "ECB European Central Bank rates Lagarde",
     "Europe energy crisis natural gas prices",
     "eurozone inflation recession economy",
     "European gas prices oil shock",
-    # EM Currency Pressure
+    "ECB interest rate decision eurozone",
+    "Germany economy recession GDP",
+    "Europe inflation consumer prices ECB",
+    "eurozone economic outlook growth",
+    "European energy prices electricity gas",
+    "euro dollar exchange rate ECB",
+    "Italy France Spain economy debt",
+    "ECB monetary policy rates 2026",
+    # EM Currency Pressure — expanded
     "emerging markets currency dollar strength",
     "EM capital outflows sovereign debt",
     "dollar index DXY emerging market pressure",
     "developing countries currency depreciation",
+    "India rupee dollar exchange rate",
+    "Brazil real currency economy",
+    "Turkey lira inflation economy",
+    "emerging market central bank rates",
+    "EM bonds outflows dollar rally",
+    "Southeast Asia currency dollar pressure",
+    "Argentina peso IMF debt",
+    "South Africa rand economy",
+    "Indonesia Malaysia currency dollar",
     # Cross-theme macro
     "oil price shock global economy",
     "global recession risk 2026",
@@ -69,6 +92,20 @@ RSS_FEEDS = [
     ("MarketWatch",       "https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines"),
     ("Investing.com",     "https://www.investing.com/rss/news.rss"),
     ("Yahoo Finance",     "https://finance.yahoo.com/news/rssindex"),
+]
+
+# ── Regional / EM RSS feeds (free, no API key) ───────────────────────────────
+REGIONAL_RSS_FEEDS = [
+    # Asia-Pacific (covers China + EM Asia)
+    ("Nikkei Asia",          "https://asia.nikkei.com/rss/feed/nar"),
+    ("SCMP Business",        "https://www.scmp.com/rss/91/feed"),
+    ("Straits Times Biz",    "https://www.straitstimes.com/news/business/rss.xml"),
+    # European economic press
+    ("FT Europe",            "https://www.ft.com/world/europe?format=rss"),
+    ("Reuters Europe",       "https://feeds.reuters.com/reuters/EuropeanBusinessNews"),
+    # EM / Global south
+    ("Reuters Asia",         "https://feeds.reuters.com/reuters/AsianBusinessNews"),
+    ("Reuters Global",       "https://feeds.reuters.com/reuters/GlobalBusinessNews"),
 ]
 
 # ── Crypto / Blockchain RSS feeds (free, no API key) ─────────────────────────
@@ -112,6 +149,11 @@ REDDIT_SUBS = [
     ("r/Bitcoin",         "https://www.reddit.com/r/Bitcoin/top.json?limit=25&t=day"),
     ("r/CryptoCurrency",  "https://www.reddit.com/r/CryptoCurrency/top.json?limit=25&t=day"),
     ("r/ethereum",        "https://www.reddit.com/r/ethereum/top.json?limit=25&t=day"),
+    # EM / China / Europe communities
+    ("r/China",           "https://www.reddit.com/r/China/top.json?limit=25&t=day"),
+    ("r/europe",          "https://www.reddit.com/r/europe/top.json?limit=25&t=day"),
+    ("r/EmergingMarkets", "https://www.reddit.com/r/EmergingMarkets/top.json?limit=25&t=day"),
+    ("r/geopolitics",     "https://www.reddit.com/r/geopolitics/top.json?limit=25&t=day"),
 ]
 
 # ── YouTube channels (requires YOUTUBE_API_KEY) ───────────────────────────────
@@ -506,6 +548,11 @@ SOURCE_WHITELIST_DOMAINS = {
     # Crypto news — institutional quality
     "coindesk.com", "cointelegraph.com", "theblock.co",
     "bitcoinmagazine.com", "decrypt.co", "cryptoslate.com",
+    # Asia / regional press
+    "asia.nikkei.com", "nikkei.com", "scmp.com",
+    "straitstimes.com", "channelnewsasia.com",
+    # EM / Global financial press
+    "emerging-markets-real-estate.com",
 }
 
 # Known low-quality / partisan / tabloid domains — explicitly block
@@ -1254,7 +1301,8 @@ async def fetch_raw_rss_feeds() -> list[dict]:
             [_fetch(client, n, u) for n, u in RSS_FEEDS] +
             [_fetch(client, n, u, "central_bank") for n, u in CENTRAL_BANK_FEEDS] +
             [_fetch(client, n, u, "regulatory") for n, u in REGULATORY_FEEDS] +
-            [_fetch(client, n, u, "news") for n, u in CRYPTO_RSS_FEEDS]
+            [_fetch(client, n, u, "news") for n, u in CRYPTO_RSS_FEEDS] +
+            [_fetch(client, n, u, "news") for n, u in REGIONAL_RSS_FEEDS]
         )
         await asyncio.gather(*tasks)
     return raw
