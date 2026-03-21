@@ -29,7 +29,7 @@ class ChatRequest(BaseModel):
 
 COMPLIANCE_REFUSAL = (
     "This platform provides factual news synthesis only and does not constitute "
-    "financial advice. Please consult a licensed financial adviser."
+    "financial advice under the MAS Financial Advisers Act."
 )
 
 SYSTEM_PROMPT = """You are a macro news research analyst providing factual news synthesis for professional asset managers.
@@ -65,7 +65,7 @@ PERMITTED vs NOT PERMITTED examples:
 - NOT PERMITTED: "You should consider Ethereum given the whale accumulation" — investment advice.
 
 Always end every substantive answer with exactly this sentence:
-"This summary is based solely on the provided articles and is for informational purposes only. It does not constitute financial advice under the MAS Financial Advisers Act."""
+"This summary is based solely on the provided articles and is for informational purposes only. It does not constitute financial advice under the MAS Financial Advisers Act.""""
 
 # ── Hard-coded compliance keyword gate ───────────────────────────────────────
 # These questions are blocked BEFORE the AI sees them — deterministic, cannot be bypassed
