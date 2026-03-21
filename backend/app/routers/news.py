@@ -89,10 +89,25 @@ THEME_KEYWORDS = {
         "central bank", "rate decision", "bps", "rate pause", "pivot",
     ],
     "China Economic Slowdown": [
-        "china", "chinese economy", "pboc", "yuan", "renminbi",
-        "beijing", "factory output", "caixin", "xi jinping",
-        "hong kong", "shanghai", "shenzhen", "trade surplus", "exports china",
-        "property crisis", "evergrande", "china gdp", "china pmi",
+        # Macro policy
+        "china gdp", "chinese economy", "pboc", "china growth", "china slowdown",
+        "china recession", "china stimulus", "beijing policy", "xi jinping economy",
+        "china rate", "loan prime rate", "china monetary", "china fiscal",
+        # Trade & exports (macro level)
+        "china trade surplus", "china exports", "china imports", "china tariff",
+        "china trade war", "china supply chain", "renminbi", "yuan depreciation",
+        "yuan appreciation", "china currency", "de-dollarization",
+        # Property & consumption
+        "china property", "chinese property", "evergrande", "china real estate",
+        "china deflation", "china consumer", "china retail sales", "china spending",
+        "china property market", "china home prices", "china housing",
+        # Labour & demographics
+        "china unemployment", "china youth unemployment", "china population",
+        "china workforce", "china demographic", "china birth rate", "china aging",
+        # Manufacturing & industry
+        "china pmi", "caixin pmi", "china factory", "china manufacturing",
+        "china industrial output", "china production", "china electric vehicle",
+        "china tech", "china semiconductor", "china ai",
     ],
     "European Energy Crisis": [
         "ecb", "eurozone", "lagarde", "european central bank",
@@ -309,6 +324,13 @@ NON_MACRO_BLOCKLIST = [
     # Human interest / non-financial
     "mark end of", "marks end of", "celebration", "festival", "parade",
     "wedding", "funeral", "obituary", "anniversary", "birthday",
+    # Chip smuggling / tech crime (micro, not macro)
+    "smuggling", "smuggled chips", "charged with sending", "chip export violation",
+    "smci", "super micro co-founder", "export control violation",
+    # Pharma / healthcare in China context
+    "weight-loss drug", "weight loss drug", "obesity drug", "glp-1",
+    "eli lilly china", "novo nordisk china", "drug race",
+    "courts eli lilly", "courts novo", "pharma china deal",
     # Crime / courts (unless financial crime)
     "murder", "shooting", "stabbing", "arrested for", "convicted of",
     "sentenced to", "pleaded guilty to", "assault",
@@ -365,6 +387,20 @@ def classify_theme(title: str, content: str) -> str:
     if best in THEME_GEO_REQUIRED:
         geo_terms = THEME_GEO_REQUIRED[best]
         if not any(g in text for g in geo_terms):
+            return "Other"
+
+    # China-specific macro quality gate — must contain at least one macro-level indicator
+    # Prevents micro/corporate articles from matching on just "china" + another keyword
+    if best == "China Economic Slowdown":
+        china_macro_indicators = [
+            "gdp", "growth", "economy", "slowdown", "recession", "stimulus",
+            "monetary", "fiscal", "trade", "export", "import", "yuan", "renminbi",
+            "inflation", "deflation", "pmi", "manufacturing", "consumption",
+            "property market", "real estate", "unemployment", "population",
+            "pboc", "rate", "tariff", "surplus", "deficit", "supply chain",
+            "electric vehicle", "semiconductor", "demographic",
+        ]
+        if not any(ind in text for ind in china_macro_indicators):
             return "Other"
 
     return best
