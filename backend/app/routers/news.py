@@ -184,11 +184,8 @@ THEME_KEYWORDS = {
         # Wage & labour inflation
         "wage growth", "wage inflation", "labour costs", "labor costs",
         "wage spiral", "unit labour cost",
-        # Tariff & trade inflation
-        "tariff", "tariffs", "trade war", "trade tariff",
-        "import duty", "customs duty", "retaliatory tariff",
-        # Supply side inflation
-        "supply chain", "supply shock", "bottleneck",
+        # Supply side inflation (NOT tariffs — those go to US Tariffs theme)
+        "supply shock", "bottleneck",
         "energy prices", "food prices", "commodity prices",
         # Deflation signals
         "deflation", "disinflation", "falling prices", "price decline",
@@ -674,10 +671,17 @@ def classify_theme(title: str, content: str) -> str:
     title_lower = title.lower()
     text = (title + " " + (content or "")).lower()
 
-    # Reject non-macro content
+    # Reject non-macro content — use word boundary check for short terms
     for blocked in NON_MACRO_BLOCKLIST:
-        if blocked in title_lower:
-            return "Other"
+        if len(blocked) <= 5:
+            # Short terms need word boundary to avoid false positives
+            # e.g. "nfl" should not match "inflows", "nba" should not match "cannabal"
+            import re as _re_check
+            if _re_check.search(r'' + _re_check.escape(blocked) + r'', title_lower):
+                return "Other"
+        else:
+            if blocked in title_lower:
+                return "Other"
 
     # Reject lifestyle / off-topic content regardless of keywords
     for blocked in LIFESTYLE_BLOCKLIST:
@@ -690,64 +694,68 @@ def classify_theme(title: str, content: str) -> str:
             if kw in text:
                 scores[theme] += 3 if kw in title_lower else 1
 
-    best = max(scores, key=lambda t: scores[t])
-    min_score = THEME_MIN_SCORES.get(best, 2)
-
-    if scores[best] < min_score:
-        return "Other"
-
-    # New themes with niche/long keywords are exempt from title keyword requirement
+    # New themes exempt from title keyword requirement (long/niche keywords)
     EXEMPT_FROM_TITLE_CHECK = {
         "US Tariffs & Trade War",
         "Japan Yield Curve Control & BoJ Policy",
         "Southeast Asia Capital Flows",
     }
-    if best not in EXEMPT_FROM_TITLE_CHECK:
-        title_keywords = [kw for kw in THEME_KEYWORDS[best] if kw in title_lower and len(kw) >= 4]
-        content_keywords = [kw for kw in THEME_KEYWORDS[best] if kw in text and len(kw) >= 5]
-        if not title_keywords and len(content_keywords) < 2:
-            return "Other"
 
-    # Geographic constraint — article must contain at least one required geo term
-    if best in THEME_GEO_REQUIRED:
-        geo_terms = THEME_GEO_REQUIRED[best]
-        if not any(g in text for g in geo_terms):
-            return "Other"
+    # Try themes in score order — if top theme fails geo/quality, try next
+    sorted_themes = sorted(scores.items(), key=lambda x: x[1], reverse=True)
 
-    # Japan quality gate — must be about policy/markets not travel/culture
-    if best == "Japan Yield Curve Control & BoJ Policy":
-        japan_macro_indicators = [
-            "boj", "bank of japan", "yen", "jpy", "yield curve", "ycc",
-            "rate", "hike", "policy", "inflation", "gdp", "economy",
-            "carry trade", "jgb", "nikkei", "ueda", "monetary",
-        ]
-        if not any(ind in text for ind in japan_macro_indicators):
-            return "Other"
+    for best, score in sorted_themes:
+        min_score = THEME_MIN_SCORES.get(best, 2)
+        if score < min_score:
+            break  # all remaining themes score lower — give up
 
-    # SEA quality gate — must be about investment/economy not tourism
-    if best == "Southeast Asia Capital Flows":
-        sea_macro_indicators = [
-            "investment", "economy", "gdp", "growth", "manufacturing",
-            "capital", "fdi", "supply chain", "trade", "export",
-            "currency", "inflation", "central bank", "rate",
-        ]
-        if not any(ind in text for ind in sea_macro_indicators):
-            return "Other"
+        # Title keyword check (skip for exempt themes)
+        if best not in EXEMPT_FROM_TITLE_CHECK:
+            title_keywords = [kw for kw in THEME_KEYWORDS[best] if kw in title_lower and len(kw) >= 4]
+            content_keywords = [kw for kw in THEME_KEYWORDS[best] if kw in text and len(kw) >= 5]
+            if not title_keywords and len(content_keywords) < 2:
+                continue  # try next theme
 
-    # Blockchain quality gate — must be about markets/macro, not just tech
-    if best == "Blockchain & Digital Assets":
-        blockchain_macro_indicators = [
-            "price", "market", "rally", "crash", "sell", "buy", "trade",
-            "regulation", "regulatory", "etf", "institutional", "adoption",
-            "treasury", "reserve", "policy", "ban", "legal", "tax",
-            "mining", "hash", "halving", "dominance", "volume",
-            "exchange", "wallet", "defi", "stablecoin", "cbdc",
-            "inflation hedge", "hedge", "risk", "volatility",
-        ]
-        if not any(ind in text for ind in blockchain_macro_indicators):
-            return "Other"
+        # Geographic constraint
+        if best in THEME_GEO_REQUIRED:
+            geo_terms = THEME_GEO_REQUIRED[best]
+            if not any(g in text for g in geo_terms):
+                continue  # try next theme
 
-    return best
+        # Theme-specific quality gates
+        if best == "Japan Yield Curve Control & BoJ Policy":
+            japan_macro_indicators = [
+                "boj", "bank of japan", "yen", "jpy", "yield curve", "ycc",
+                "rate", "hike", "policy", "inflation", "gdp", "economy",
+                "carry trade", "jgb", "nikkei", "ueda", "monetary",
+            ]
+            if not any(ind in text for ind in japan_macro_indicators):
+                continue  # try next theme
+
+        elif best == "Southeast Asia Capital Flows":
+            sea_macro_indicators = [
+                "investment", "economy", "gdp", "growth", "manufacturing",
+                "capital", "fdi", "supply chain", "trade", "export",
+                "currency", "inflation", "central bank", "rate",
+            ]
+            if not any(ind in text for ind in sea_macro_indicators):
+                continue  # try next theme
+
+        elif best == "Blockchain & Digital Assets":
+            blockchain_macro_indicators = [
+                "price", "market", "rally", "crash", "sell", "buy", "trade",
+                "regulation", "regulatory", "etf", "institutional", "adoption",
+                "treasury", "reserve", "policy", "ban", "legal", "tax",
+                "mining", "hash", "halving", "dominance", "volume",
+                "exchange", "wallet", "defi", "stablecoin", "cbdc",
+                "inflation hedge", "hedge", "risk", "volatility",
+            ]
+            if not any(ind in text for ind in blockchain_macro_indicators):
+                continue  # try next theme
+
+        return best  # passed all checks — this is the theme
+
+    return "Other"  # no theme passed all checks
 
 def score_sentiment(title: str, content: str) -> float:
     title_lower = title.lower()
