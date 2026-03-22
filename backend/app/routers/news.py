@@ -1023,7 +1023,7 @@ def get_source_tier(source: str) -> int:
     return SOURCE_TIER["_default"]
 
 # ── Batch ingestion helpers ───────────────────────────────────────────────────
-_DEBUG_PREPARE = True   # set False after debugging is done
+_DEBUG_PREPARE = False   # set False after debugging is done
 
 def prepare_article(db: Session, title: str, content: str, source: str,
                     url: str, published_at, source_type: str = "news") -> dict | None:
