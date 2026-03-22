@@ -744,6 +744,7 @@ function CorrelationNetwork({ themes, allTimelines, articles, onThemeClick }: {
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const [themes, setThemes]               = useState<Theme[]>([])
+  const [visibleCount, setVisibleCount]      = useState(20)
   const [articles, setArticles]           = useState<Article[]>([])
   const [risks, setRisks]                 = useState<Risk[]>([])
   const [sparklines, setSparklines]       = useState<Record<string, number[]>>({})
@@ -795,7 +796,7 @@ export default function Dashboard() {
     const out: Record<string, {label: string; color: string}> = {}
     await Promise.all(themeList.map(async t => {
       try {
-        const r = await fetch(API + '/api/articles/?theme=' + encodeURIComponent(t.name) + '&limit=200')
+        const r = await fetch(API + '/api/articles/?theme=' + encodeURIComponent(t.name) + '&limit=500')
         const d = await r.json()
         const arts: Article[] = d.articles || []
         if (!arts.length) { out[t.name] = { label: '→ Neutral', color: '#475569' }; return }
@@ -834,7 +835,7 @@ export default function Dashboard() {
     try {
       const [t, a, r] = await Promise.all([
         fetch(API + '/api/themes/').then(r => r.json()).catch(() => []),
-        fetch(API + '/api/articles/?limit=200').then(r => r.json()).catch(() => ({ articles: [] })),
+        fetch(API + '/api/articles/?limit=500').then(r => r.json()).catch(() => ({ articles: [] })),
         fetch(API + '/api/risks/').then(r => r.json()).catch(() => []),
       ])
       setThemes(t)
@@ -1309,7 +1310,7 @@ export default function Dashboard() {
 
                       {/* Article cards */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '60vh', overflowY: 'auto', paddingRight: '0.25rem' }}>
-                        {filtered.slice(0, 100).map((article, idx) => {
+                        {filtered.slice(0, visibleCount).map((article, idx) => {
                           const { cfg, clean } = getSourceInfo(article.source)
                           return (
                             <div key={article.id} style={{ padding: '0.875rem', borderRadius: '12px', animation: 'fadeIn 0.2s ease', animationDelay: (idx * 0.03) + 's', animationFillMode: 'both', ...sentStyle(article.sentiment) }}>
@@ -1326,6 +1327,15 @@ export default function Dashboard() {
                             </div>
                           )
                         })}
+                        {/* Load More button */}
+                        {filtered.length > visibleCount && (
+                          <button
+                            onClick={() => setVisibleCount(v => v + 20)}
+                            style={{ width: '100%', padding: '0.6rem', background: 'none', border: '1px solid #1e293b', borderRadius: '8px', color: '#475569', fontSize: '0.72rem', cursor: 'pointer', fontFamily: 'inherit', marginTop: '0.25rem' }}
+                          >
+                            ↓ Load more · showing {Math.min(visibleCount, filtered.length)} of {filtered.length} articles
+                          </button>
+                        )}
                       </div>
                     </div>
                   )
