@@ -146,7 +146,12 @@ function SmartSearch({ value, onChange, onThemeSwitch }: { value: string; onChan
 }
 
 // ── Timeline Chart Component ──────────────────────────────────────────────────
-function TimelineChart({ data, themeName }: { data: TimelinePoint[]; themeName: string }) {
+function TimelineChart({ data, themeName, hotThreshold, coolThreshold }: {
+  data: TimelinePoint[]
+  themeName: string
+  hotThreshold?: number
+  coolThreshold?: number
+}) {
   const [hover, setHover] = useState<TimelinePoint | null>(null)
   if (!data.length) return (
     <div style={{ padding: '3rem 1rem', textAlign: 'center', color: '#475569', fontSize: '0.82rem' }}>
@@ -154,7 +159,22 @@ function TimelineChart({ data, themeName }: { data: TimelinePoint[]; themeName: 
     </div>
   )
 
+  // Use Bollinger Band thresholds if available, otherwise fall back to relative-to-peak
+  const useBollinger = hotThreshold != null && coolThreshold != null
   const maxCount = Math.max(...data.map(d => d.count), 1)
+
+  const getBarColor = (count: number) => {
+    if (useBollinger) {
+      // Consistent with HOT/COOL badge — uses same thresholds
+      if (count >= hotThreshold!)  return '#ef4444'  // HOT — above upper Bollinger Band
+      if (count >= coolThreshold!) return '#f59e0b'  // Elevated — between bands
+      return '#334155'                                // Normal — below lower band
+    }
+    // Fallback: relative to peak within visible window
+    if (count >= maxCount * 0.8) return '#ef4444'
+    if (count >= maxCount * 0.5) return '#f59e0b'
+    return '#334155'
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -174,7 +194,7 @@ function TimelineChart({ data, themeName }: { data: TimelinePoint[]; themeName: 
             />
             <Bar dataKey="count" radius={[3, 3, 0, 0]}>
               {data.map((entry, i) => (
-                <Cell key={i} fill={entry.count >= maxCount * 0.8 ? '#ef4444' : entry.count >= maxCount * 0.5 ? '#f59e0b' : '#334155'} />
+                <Cell key={i} fill={getBarColor(entry.count)} />
               ))}
             </Bar>
           </BarChart>
@@ -876,7 +896,16 @@ export default function Dashboard() {
   }, [checkHealth, fetchAll])
 
   useEffect(() => {
-    if (selectedTheme) { fetchTimeline(selectedTheme.name); setActiveTab('feed'); setVisibleCount(20) }
+    if (selectedTheme) {
+      fetchTimeline(selectedTheme.name)
+      setActiveTab('feed')
+      setVisibleCount(20)
+      // Auto-fetch Bollinger thresholds so timeline bars are always correctly coloured
+      fetch(API + '/api/themes/' + encodeURIComponent(selectedTheme.name) + '/trend-debug')
+        .then(r => r.json())
+        .then(d => setTrendDebug(d))
+        .catch(() => {})
+    }
   }, [selectedTheme, fetchTimeline])
 
   const fetchDebug = async (name: string) => {
@@ -1215,7 +1244,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* Timeline Tab */}
-                {activeTab === 'timeline' && <TimelineChart data={timelineData} themeName={selectedTheme?.name || ''} />}
+                {activeTab === 'timeline' && <TimelineChart data={timelineData} themeName={selectedTheme?.name || ''} hotThreshold={trendDebug?.upper_band_hot_threshold} coolThreshold={trendDebug?.lower_band_cool_threshold} />}
 
                 {/* Correlation Network Tab */}
                 {activeTab === 'network' && <CorrelationNetwork themes={themes} allTimelines={allTimelines} articles={articles} onThemeClick={(name) => { const t = themes.find(th => th.name === name); if (t) { setSelectedTheme(t); setActiveTab('feed') } }} />}
