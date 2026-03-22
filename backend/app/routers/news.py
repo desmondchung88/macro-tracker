@@ -195,12 +195,13 @@ THEME_KEYWORDS = {
         # Fed inflation targets
         "2% target", "inflation target", "price stability mandate",
         "above target", "below target", "transitory inflation",
+        "oil volatility", "oil prices rise", "oil prices fall", "crude oil",
     ],
     "Federal Reserve Policy": [
         # Key people & institutions
         "federal reserve", "fed ", "powell", "jerome powell",
-        "fomc", "federal open market", "yellen", "waller", "jefferson",
-        "fed governor", "fed president", "fed chair",
+        "fomc", "federal open market", "federal open market committee",
+        "yellen", "waller", "jefferson", "fed governor", "fed chair",
         # Rate actions
         "rate hike", "rate cut", "rate decision", "interest rate",
         "basis points", "bps", "rate pause", "rate hold",
@@ -210,15 +211,21 @@ THEME_KEYWORDS = {
         "monetary policy", "quantitative tightening", "qt",
         "quantitative easing", "qe", "balance sheet",
         "forward guidance", "dot plot", "fed minutes",
-        "open market operations", "reserve requirements",
+        "open market operations", "discount rate",
         # Market expectations
-        "rate expectations", "market pricing", "futures pricing",
-        "pivot", "soft landing", "hard landing",
+        "rate expectations", "pivot", "soft landing", "hard landing",
         "higher for longer", "no cuts", "rate cuts 2026",
-        "september cut", "july cut", "december cut",
+        # Global central bank (ECB/BoE/SNB cover global rate cycle)
+        "ecb", "lagarde", "european central bank", "bank of england",
+        "monetary policy statement", "governing council",
+        "central bank rate", "central bank decision",
+        "swiss national bank", "snb rate",
+        "rate decision", "rate meeting",
         # Economic context
-        "unemployment mandate", "dual mandate", "full employment",
         "us economy", "american economy", "wall street",
+        "unemployment mandate", "dual mandate", "full employment",
+        "beige book", "feds paper", "monetary policy exposure",
+        "manufacturing pmi", "flash pmi", "services pmi", "composite pmi",
     ],
     "US Tariffs & Trade War": [
         "tariff", "tariffs", "trade war", "protectionism",
@@ -237,93 +244,169 @@ THEME_KEYWORDS = {
         "supply chain disruption", "supply chain shift",
         "steel tariff", "aluminum tariff", "auto tariff",
         "manufacturing reshoring",
-        # Strait of Hormuz / Iran war trade impact
+        # Au Myat additions — levies, duties, friction language
+        "levy", "levies", "trade levy", "trade levies",
+        "customs tariff", "border tax", "import tax",
+        "trade friction", "trade pressure", "trade retaliation",
+        "trade escalation", "tariff war", "tariff hike",
+        "tariff pause", "tariff exemption", "tariff truce",
+        "trade ceasefire", "trade deal", "trade agreement",
+        "trade representative", "trade ambassador",
+        "market access", "trade imbalance",
+        "trade weaponization", "economic coercion",
+        "fentanyl tariff", "fentanyl levy",
+        "eu tariffs", "europe tariffs", "canada tariffs",
+        "mexico tariffs", "steel levy", "aluminum levy",
+        "vehicle tariff", "ev tariff",
+        "chips act", "export restriction", "entity list",
+        "huawei ban", "tiktok ban",
+        "made in america", "buy american",
+        "onshoring", "domestic manufacturing push",
+        # Trade route / oil
         "strait of hormuz", "hormuz", "oil blockade",
         "trade route", "shipping disruption", "tanker",
         "oil supply", "energy supply disruption",
+        "board of trade", "trade ties", "trade relations", "trade talks",
     ],
     "Blockchain & Digital Assets": [
-        # Core crypto & blockchain
+        # Core identifiers
         "bitcoin", "btc", "ethereum", "eth", "crypto", "cryptocurrency",
         "cryptocurrencies", "blockchain", "digital asset", "digital assets",
-        "digital currency", "virtual currency", "crypto market",
-        # Institutional & macro crypto
-        "bitcoin etf", "crypto etf", "spot bitcoin etf", "bitcoin spot etf",
+        "digital currency", "virtual currency",
+        # Specific coins/tokens
+        "solana", "sol", "ripple", "xrp", "cardano", "ada",
+        "polygon", "matic", "chainlink", "link", "avalanche",
+        "altcoin", "altcoins", "token", "coin",
+        # ETF & institutional
+        "bitcoin etf", "crypto etf", "spot bitcoin etf",
+        "grayscale", "blackrock bitcoin", "fidelity bitcoin",
         "institutional crypto", "crypto adoption", "bitcoin adoption",
+        # Regulation
         "crypto regulation", "crypto regulatory", "sec crypto", "cftc crypto",
-        "bitcoin treasury", "corporate bitcoin", "bitcoin reserve",
-        "strategic bitcoin", "national bitcoin reserve",
+        "crypto collateral", "crypto as collateral",
+        "crypto ban", "crypto crackdown", "sec enforcement",
+        "bitcoin legal tender", "crypto tax", "crypto compliance",
+        "crypto framework", "tokenized securities",
+        "digital euro", "digital dollar", "digital renminbi",
         # Stablecoin & cbdc
         "stablecoin", "stablecoins", "usdt", "usdc", "tether",
-        "cbdc", "central bank digital currency", "digital dollar",
-        "digital yuan", "digital euro", "fed digital currency",
+        "cbdc", "central bank digital currency",
         # DeFi & Web3
-        "defi", "decentralized finance", "web3", "nft market",
+        "defi", "decentralized finance", "web3",
         "crypto lending", "crypto staking", "yield farming",
-        # Market & price action
+        "onchain", "on-chain", "smart contract",
+        # Market action
         "bitcoin price", "crypto price", "bitcoin rally", "crypto rally",
-        "bitcoin crash", "crypto crash", "bitcoin bear", "crypto bear",
-        "bitcoin bull", "crypto bull", "bitcoin halving", "halving",
-        "bitcoin dominance", "altcoin", "altcoins",
-        "crypto selloff", "crypto sell-off", "crypto winter",
-        # Regulation & policy
-        "crypto ban", "crypto crackdown", "sec enforcement",
-        "bitcoin legal tender", "crypto tax", "crypto aml",
-        "crypto kyc", "crypto compliance", "crypto framework",
-        "mas crypto", "fsb crypto", "fatf crypto",
-        # Macro crypto connections
-        "bitcoin inflation hedge", "crypto inflation",
-        "bitcoin dollar", "crypto dollar hedge",
-        "risk-on crypto", "risk-off crypto",
-        "crypto liquidity", "crypto funding",
-        # Mining & infrastructure
-        "bitcoin mining", "crypto mining", "hash rate",
-        "mining difficulty", "mining revenue",
-        # Key players
-        "coinbase", "binance", "blackrock bitcoin", "fidelity bitcoin",
-        "microstrategy bitcoin", "grayscale bitcoin",
+        "bitcoin crash", "crypto crash", "bitcoin halving", "halving",
+        "bitcoin dominance", "crypto selloff", "crypto winter",
+        "crypto market", "prediction market",
+        # Mining
+        "bitcoin mining", "crypto mining", "hash rate", "cloud mining",
+        # Companies/exchanges
+        "coinbase", "binance", "kraken", "gemini", "coindesk",
+        "cointelegraph", "microstrategy", "bitmine",
         "crypto exchange", "crypto platform",
+        # General financial crypto
+        "bitcoin treasury", "corporate bitcoin", "bitcoin reserve",
+        "strategic bitcoin", "kalshi", "hyperliquid",
     ],
     "Japan Yield Curve Control & BoJ Policy": [
-        "boj", "bank of japan", "yield curve control", "ycc",
-        "ueda", "jgb", "japanese government bond",
+        # Core identifiers
+        "bank of japan", "boj", "ueda", "kazuo ueda",
+        "yen", "jpy", "nikkei", "topix", "jgb",
+        # Current policy cycle
+        "yield curve control", "ycc",
+        "boj rate", "boj hike", "boj policy", "boj meeting",
+        "boj rate decision", "boj holds", "boj raises", "boj cuts",
+        "boj governor", "boj statement",
         "negative interest rate", "nirp",
-        "yen intervention", "fx intervention",
-        "monetary easing japan", "boj pivot",
-        "boj rate hike", "boj meeting", "kuroda", "ultra-loose",
-        "yen", "jpy", "nikkei", "topix",
-        "boj rate", "boj hike", "boj policy",
         "japan interest rate", "japanese rates",
         "boj exit", "policy normalisation",
-        "jgb yield", "japan bond",
+        "japan normalisation", "japan rate normalisation",
+        "japan rate rise", "japan rate increase",
+        "ultra-loose policy", "negative rate exit",
+        # JGB market
+        "japanese government bond", "jgb yield", "japan bond",
+        "jgb sell", "jgb buy", "japan bond yield",
+        "10-year jgb", "30-year jgb", "jgb auction",
+        "japan yield", "bond yield japan",
+        # Carry trade — very active in 2026
         "yen carry trade", "carry trade unwind", "carry trade",
+        "yen carry", "carry trade unwinding",
+        "short yen trade", "yen volatility",
+        "yen safe haven", "risk-off yen",
         "short yen", "yen strengthens", "yen weakens",
         "yen rally", "yen depreciation", "yen appreciation",
         "dollar yen", "usd jpy", "usdjpy",
+        "yen intervention", "japan intervenes",
+        "140 yen", "150 yen", "145 yen",
+        # Japan macro
         "japan inflation", "japan gdp", "japan economy",
-        "japan wages", "shunto", "japan cpi",
-        "japanese stocks", "japanese investors",
-        "japan repatriation",
+        "japan wages", "japan wage growth", "japan real wages",
+        "japan core inflation", "japan cpi data",
+        "spring wage talks", "shunto", "shunto wage",
+        "japan gdp data", "japan growth data",
+        "japan pmi", "japan tankan",
+        "japan household spending", "japan retail sales",
+        "japan cpi", "japanese stocks", "japanese investors",
+        # Global spillover
+        "japan repatriation", "japan repatriation flows",
+        "japan selling treasuries", "japanese life insurers",
+        "carry trade global", "yen unwinding markets",
     ],
     "Southeast Asia Capital Flows": [
-        "capital flow", "capital outflow", "capital inflow",
-        "fdi", "foreign direct investment", "foreign funds",
-        "hot money", "capital flight", "foreign reserves",
-        "asian bonds", "asian equities",
-        "emerging asia", "foreign investors",
-        "asean economy", "asean investment", "asean gdp",
+        # Core ASEAN
         "vietnam", "indonesia", "asean",
         "jakarta", "hanoi",
+        "asean markets", "asean stocks", "asean bonds",
+        "sea markets", "southeast asian markets",
+        "emerging asia", "asia ex-japan", "asia pacific markets",
+        # India — huge FDI story right now
+        "india fdi", "india foreign investment",
+        "india capex", "india infrastructure investment",
+        "india supply chain", "india manufacturing boom",
+        "china plus one india", "apple india", "samsung india",
+        "india stock market", "sensex", "nifty",
+        "rbi", "reserve bank of india", "india rates",
+        "india rupee", "rupee", "inr",
         "india manufacturing", "india investment",
         "india gdp", "india economy", "india growth",
         "china plus one", "make in india",
+        # Vietnam
+        "vietnam fdi", "vietnam factory", "vietnam exports",
+        "vietnam manufacturing", "vietnam economy",
+        "dong currency", "vietnam dong",
+        # Indonesia
+        "indonesia fdi", "indonesia investment",
+        "bank indonesia", "bi rate",
+        "indonesia rupiah", "rupiah",
+        "indonesia nickel", "indonesia commodity",
+        # Malaysia
+        "bank negara", "bnm rate", "malaysia ringgit",
+        "klci", "malaysia investment",
         "malaysia economy", "ringgit",
-        "thailand economy", "baht",
-        "philippines economy",
+        # Thailand & Philippines
+        "thailand economy", "thailand investment", "baht",
+        "philippines economy", "philippines investment",
+        # Singapore
+        "mas rate", "mas monetary", "singapore dollar",
+        "sgd", "singapore gdp", "singapore inflation",
+        "singapore manufacturing", "singapore trade",
         "singapore economy", "singapore growth",
-        "supply chain relocation", "china alternatives",
-        "manufacturing shift asia", "sea investment",
-    ],
+        # Regional flow language
+        "fund flows asia", "foreign buying asia",
+        "outflows asia", "inflows asia",
+        "asia etf", "asia fund",
+        "regional currency", "asian currency basket",
+        "dollar strength asia", "asia fx",
+        "china alternatives", "diversify away china",
+        "de-risking asia", "nearshoring asia",
+        "asean investment", "asean economy", "asean gdp",
+        "capital flows asia", "foreign investment asia",
+        "fdi asean", "asia fdi",
+        "supply chain relocation", "manufacturing shift asia",
+        "southeast asia investment", "sea investment",
+    ]
 }
 
 # Geographic required terms per theme — article MUST contain at least one
@@ -332,6 +415,11 @@ THEME_GEO_REQUIRED = {
     "Federal Reserve Policy": [
         "federal reserve", "fed ", "powell", "fomc", "fed funds",
         "wall street", "us economy", "u.s.", "american economy",
+        "ecb", "lagarde", "bank of england", "governing council",
+        "swiss national bank", "monetary policy",
+        "central bank", "interest rate",
+        "federal", "pmi", "manufacturing pmi", "flash pmi",
+        "germany", "eurozone", "euro area",
     ],
     "Japan Yield Curve Control & BoJ Policy": [
         "japan", "japanese", "boj", "bank of japan",
@@ -344,6 +432,10 @@ THEME_GEO_REQUIRED = {
         "monetary authority of singapore", "mas",
         "baht", "rupiah", "ringgit", "peso",
         "jakarta", "hanoi", "manila", "kuala lumpur", "bangkok",
+        "india", "rbi", "rupee", "sensex", "nifty",
+        "mas rate", "sgd", "dong",
+        "asia ex-japan", "emerging asia",
+        "inr", "reserve bank of india",
     ],
     "US Tariffs & Trade War": [
         "tariff", "tariffs", "trade war", "us trade",
@@ -709,6 +801,7 @@ def classify_theme(title: str, content: str) -> str:
         "Japan Yield Curve Control & BoJ Policy",
         "Southeast Asia Capital Flows",
         "Blockchain & Digital Assets",  # btc/eth are 3 chars, below len>=4 threshold
+        "Federal Reserve Policy",        # ecb/fed are 3 chars, below len>=4 threshold
     }
 
     # Try themes in score order — if top theme fails geo/quality, try next
@@ -752,18 +845,20 @@ def classify_theme(title: str, content: str) -> str:
                 continue  # try next theme
 
         elif best == "Blockchain & Digital Assets":
+            # Very permissive — if it mentions crypto/bitcoin/blockchain, it's relevant
             blockchain_macro_indicators = [
                 "price", "market", "rally", "crash", "sell", "buy", "trade",
                 "regulation", "regulatory", "etf", "institutional", "adoption",
                 "treasury", "reserve", "policy", "ban", "legal", "tax",
                 "mining", "hash", "halving", "dominance", "volume",
                 "exchange", "wallet", "defi", "stablecoin", "cbdc",
-                "inflation hedge", "hedge", "risk", "volatility",
-                # Price action words that appear in real crypto headlines
+                "hedge", "risk", "volatility", "collateral", "valuation",
+                "raises", "funding", "files", "launches", "acquires",
                 "falls", "rises", "drops", "surges", "tumbles", "climbs",
                 "below", "above", "hits", "rebounds", "plunges", "gains",
-                "billion", "million", "record", "high", "low", "weekly",
-                "pattern", "test", "support", "resistance", "correction",
+                "billion", "million", "record", "high", "low",
+                "etf", "fund", "investment", "investor",
+                "sec", "cftc", "lawsuit", "court", "ruling",
             ]
             if not any(ind in text for ind in blockchain_macro_indicators):
                 continue  # try next theme
