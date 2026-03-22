@@ -151,12 +151,10 @@ REDDIT_SUBS = [
     ("r/Bitcoin",         "https://www.reddit.com/r/Bitcoin/top.json?limit=25&t=day"),
     ("r/CryptoCurrency",  "https://www.reddit.com/r/CryptoCurrency/top.json?limit=25&t=day"),
     ("r/ethereum",        "https://www.reddit.com/r/ethereum/top.json?limit=25&t=day"),
-    # Japan / SEA / Trade communities
-    ("r/Japan",              "https://www.reddit.com/r/japanlife/top.json?limit=25&t=day"),
-    ("r/geopolitics",        "https://www.reddit.com/r/geopolitics/top.json?limit=25&t=day"),
-    ("r/worldnews",          "https://www.reddit.com/r/worldnews/top.json?limit=25&t=day"),
-    ("r/China",              "https://www.reddit.com/r/China/top.json?limit=25&t=day"),
-    ("r/investing_india",    "https://www.reddit.com/r/IndiaInvestments/top.json?limit=25&t=day"),
+    # Finance-focused communities only — avoid war/politics flooding
+    ("r/IndiaInvestments",   "https://www.reddit.com/r/IndiaInvestments/top.json?limit=25&t=day"),
+    ("r/JapanFinance",       "https://www.reddit.com/r/japanfinance/top.json?limit=25&t=day"),
+    ("r/AsiaMarkets",        "https://www.reddit.com/r/AsianFinance/top.json?limit=25&t=day"),
 ]
 
 # ── YouTube channels (requires YOUTUBE_API_KEY) ───────────────────────────────
@@ -184,9 +182,14 @@ THEME_KEYWORDS = {
         # Wage & labour inflation
         "wage growth", "wage inflation", "labour costs", "labor costs",
         "wage spiral", "unit labour cost",
-        # Supply side inflation (NOT tariffs — those go to US Tariffs theme)
+        # Supply side inflation
         "supply shock", "bottleneck",
         "energy prices", "food prices", "commodity prices",
+        "oil prices", "gas prices", "fuel costs",
+        # Oil shock / war economic impact on consumers
+        "oil shock", "gas budget", "draining your wallet",
+        "hitting your wallet", "price at the pump", "gasoline prices",
+        "oil price spike", "energy costs rise",
         # Deflation signals
         "deflation", "disinflation", "falling prices", "price decline",
         # Fed inflation targets
@@ -234,6 +237,10 @@ THEME_KEYWORDS = {
         "supply chain disruption", "supply chain shift",
         "steel tariff", "aluminum tariff", "auto tariff",
         "manufacturing reshoring",
+        # Strait of Hormuz / Iran war trade impact
+        "strait of hormuz", "hormuz", "oil blockade",
+        "trade route", "shipping disruption", "tanker",
+        "oil supply", "energy supply disruption",
     ],
     "Blockchain & Digital Assets": [
         # Core crypto & blockchain
@@ -343,6 +350,8 @@ THEME_GEO_REQUIRED = {
         "trump trade", "import duty", "export control",
         "wto", "trade policy", "ustr", "decoupling",
         "de-risking", "chip ban", "section 301",
+        "hormuz", "strait of hormuz", "oil blockade",
+        "oil supply", "shipping disruption",
     ],
 }
 
@@ -699,6 +708,7 @@ def classify_theme(title: str, content: str) -> str:
         "US Tariffs & Trade War",
         "Japan Yield Curve Control & BoJ Policy",
         "Southeast Asia Capital Flows",
+        "Blockchain & Digital Assets",  # btc/eth are 3 chars, below len>=4 threshold
     }
 
     # Try themes in score order — if top theme fails geo/quality, try next
@@ -749,6 +759,11 @@ def classify_theme(title: str, content: str) -> str:
                 "mining", "hash", "halving", "dominance", "volume",
                 "exchange", "wallet", "defi", "stablecoin", "cbdc",
                 "inflation hedge", "hedge", "risk", "volatility",
+                # Price action words that appear in real crypto headlines
+                "falls", "rises", "drops", "surges", "tumbles", "climbs",
+                "below", "above", "hits", "rebounds", "plunges", "gains",
+                "billion", "million", "record", "high", "low", "weekly",
+                "pattern", "test", "support", "resistance", "correction",
             ]
             if not any(ind in text for ind in blockchain_macro_indicators):
                 continue  # try next theme
@@ -779,8 +794,7 @@ def score_sentiment(title: str, content: str) -> float:
     score += sum(-0.4 for w in SENSATIONAL_BEARISH if w in title_lower)
 
     # Geopolitical risk in title
-    geo_risk = ["crashes", "war", "conflict", "blitz", "lawfare", "dominance",
-                "missile", "nuclear", "aggression", "creeping", "rivalry"]
+    geo_risk = ["crashes", "blitz", "lawfare", "missile", "aggression", "creeping"]
     score += sum(-0.3 for w in geo_risk if w in title_lower)
 
     # ── Explicit bearish market direction phrases ────────────────────────────
@@ -913,27 +927,24 @@ def get_source_tier(source: str) -> int:
     return SOURCE_TIER["_default"]
 
 # ── Batch ingestion helpers ───────────────────────────────────────────────────
+_DEBUG_PREPARE = True   # set False after debugging is done
+
 def prepare_article(db: Session, title: str, content: str, source: str,
                     url: str, published_at, source_type: str = "news") -> dict | None:
-    """
-    Run all filtering/dedup checks WITHOUT calling FinBERT.
-    Returns a candidate dict if the article should be saved, None if rejected.
-
-    NOTE: No age gate here — all articles are kept in the database regardless
-    of age. Older data becomes a moat over time (longitudinal sentiment history).
-    Age filtering is applied at the UI layer (News Feed shows last 14 days by
-    default) and the correlation engine uses full history for better accuracy.
-    """
     if not title or title == "[Removed]" or len(title) < 10:
         return None
 
     # Source quality gate
     if source_type not in ("central_bank", "regulatory"):
         if not is_allowed_source(url or "", source or ""):
+            if _DEBUG_PREPARE:
+                print(f"[DEBUG] SOURCE BLOCKED: '{title[:60]}' | url={url[:40] if url else 'none'}")
             return None
 
     theme_name = classify_theme(title, content or "")
     if theme_name == "Other":
+        if _DEBUG_PREPARE:
+            print(f"[DEBUG] THEME=Other: '{title[:70]}'")
         return None
 
     # Hard dedup on URL
