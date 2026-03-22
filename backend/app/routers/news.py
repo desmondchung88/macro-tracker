@@ -25,7 +25,7 @@ MACRO_QUERIES = [
     "Powell testimony Congress economy",
     "quantitative tightening balance sheet fed",
 
-    # US Tariffs & Trade War — will generate 20+ articles/day
+    # US Tariffs & Trade War
     "Trump tariffs trade war 2026",
     "US China trade tariffs escalation",
     "import tariffs inflation economy",
@@ -38,7 +38,10 @@ MACRO_QUERIES = [
     "trade war global economy recession",
     "export controls semiconductors China",
     "tariffs consumer prices inflation",
-    # Japan BoJ Policy — BoJ hiking is massive global story
+    "US China trade export controls",
+    "tariffs protectionism USTR",
+    "supply chain decoupling de-risking",
+    # Japan BoJ Policy
     "Bank of Japan rate hike policy",
     "yen carry trade unwind 2026",
     "Japan yield curve control BoJ",
@@ -48,6 +51,9 @@ MACRO_QUERIES = [
     "JGB yield bond market Japan",
     "yen strengthens weakens dollar",
     "Japan economy GDP growth",
+    "Bank of Japan Ueda policy",
+    "JGB yield negative interest rates",
+    "yen intervention FX BOJ",
     # Southeast Asia Capital Flows
     "Vietnam manufacturing investment economy",
     "Indonesia economy investment growth",
@@ -57,6 +63,9 @@ MACRO_QUERIES = [
     "China plus one strategy Asia",
     "Singapore economy investment hub",
     "Malaysia Thailand Philippines economy",
+    "ASEAN foreign direct investment",
+    "emerging Asia capital outflows",
+    "Southeast Asia foreign funds equities",
     # Cross-theme macro
     "oil price shock global economy",
     "global recession risk 2026",
@@ -212,32 +221,22 @@ THEME_KEYWORDS = {
         "us economy", "american economy", "wall street",
     ],
     "US Tariffs & Trade War": [
-        # Core tariff language
-        "tariff", "tariffs", "trade war", "trade conflict",
-        "import duty", "customs duty", "retaliatory tariff",
-        "trade barrier", "trade restriction", "trade sanction",
-        # US-China trade
-        "us china trade", "china tariffs", "china trade war",
-        "decoupling", "de-risking", "supply chain shift",
-        "made in america", "buy american",
-        # Trump trade policy
+        "tariff", "tariffs", "trade war", "protectionism",
+        "export control", "export controls",
+        "trade deficit", "wto dispute", "section 301",
+        "trade sanction", "trade sanctions",
+        "decoupling", "de-risking", "reshoring",
+        "friendshoring", "nearshoring", "ustr",
+        "import duty", "trade barrier", "trade restriction",
+        "chip ban", "semiconductor ban",
+        "retaliatory tariff", "reciprocal tariff",
+        "trade conflict", "trade dispute",
+        "us china trade", "china tariffs",
         "trump tariff", "trump trade", "trade policy",
-        "reciprocal tariff", "tariff escalation",
-        "section 301", "section 232",
-        # Impact on sectors
-        "steel tariff", "aluminum tariff", "tech tariff",
-        "auto tariff", "semiconductor tariff",
-        "manufacturing reshoring", "nearshoring", "friendshoring",
-        # WTO & global trade
-        "wto ruling", "trade deficit", "trade surplus",
-        "trade deal", "trade agreement", "trade negotiation",
-        "export controls", "import ban",
-        # Economic impact
-        "tariff impact consumers", "supply chain disruption",
-        "global trade slowdown", "trade volume falls",
-        # Key countries
-        "us eu trade", "us japan trade", "us india trade",
-        "china exports", "china imports banned",
+        "tariff escalation", "section 232",
+        "supply chain disruption", "supply chain shift",
+        "steel tariff", "aluminum tariff", "auto tariff",
+        "manufacturing reshoring",
     ],
     "Blockchain & Digital Assets": [
         # Core crypto & blockchain
@@ -282,60 +281,44 @@ THEME_KEYWORDS = {
         "crypto exchange", "crypto platform",
     ],
     "Japan Yield Curve Control & BoJ Policy": [
-        # Core BoJ language
-        "bank of japan", "boj", "ueda", "kazuo ueda",
-        "yield curve control", "ycc", "ycc adjustment",
-        "japanese yen", "yen", "jpy",
-        # Rate policy
-        "boj rate hike", "boj hike", "boj raise",
-        "boj policy", "boj meeting", "boj decision",
+        "boj", "bank of japan", "yield curve control", "ycc",
+        "ueda", "jgb", "japanese government bond",
         "negative interest rate", "nirp",
+        "yen intervention", "fx intervention",
+        "monetary easing japan", "boj pivot",
+        "boj rate hike", "boj meeting", "kuroda", "ultra-loose",
+        "yen", "jpy", "nikkei", "topix",
+        "boj rate", "boj hike", "boj policy",
+        "japan interest rate", "japanese rates",
         "boj exit", "policy normalisation",
-        "japanese rates", "japan interest rate",
-        # JGB market
-        "jgb", "japanese government bond", "jgb yield",
-        "10 year jgb", "bond yield japan",
-        # Carry trade
-        "yen carry trade", "carry trade unwind",
-        "carry trade unwinding", "short yen",
-        "yen strengthens", "yen weakens", "yen rally",
-        "yen depreciation", "yen appreciation",
-        "dollar yen", "usd jpy",
-        # Japan macro
+        "jgb yield", "japan bond",
+        "yen carry trade", "carry trade unwind", "carry trade",
+        "short yen", "yen strengthens", "yen weakens",
+        "yen rally", "yen depreciation", "yen appreciation",
+        "dollar yen", "usd jpy", "usdjpy",
         "japan inflation", "japan gdp", "japan economy",
-        "japan wages", "wage growth japan", "shunto",
-        "japan cpi", "japanese stocks", "nikkei", "topix",
-        # Global spillover
-        "japanese investors", "japan repatriation",
-        "japan us treasury",
+        "japan wages", "shunto", "japan cpi",
+        "japanese stocks", "japanese investors",
+        "japan repatriation",
     ],
     "Southeast Asia Capital Flows": [
-        # Core SEA investment
-        "southeast asia investment", "sea investment",
-        "asean investment", "asean economy",
-        "foreign direct investment sea", "fdi asean",
-        # Vietnam
-        "vietnam economy", "vietnam gdp", "vietnam investment",
-        "vietnam manufacturing", "vietnam exports",
-        "vietnam factory", "vietnam supply chain",
-        # Indonesia
-        "indonesia economy", "indonesia gdp", "indonesia investment",
-        "indonesia rupiah", "jakarta", "indonesia growth",
-        # India as China alternative
+        "capital flow", "capital outflow", "capital inflow",
+        "fdi", "foreign direct investment", "foreign funds",
+        "hot money", "capital flight", "foreign reserves",
+        "asian bonds", "asian equities",
+        "emerging asia", "foreign investors",
+        "asean economy", "asean investment", "asean gdp",
+        "vietnam", "indonesia", "asean",
+        "jakarta", "hanoi",
         "india manufacturing", "india investment",
         "india gdp", "india economy", "india growth",
-        "china plus one", "india supply chain",
-        "make in india",
-        # Malaysia, Thailand, Philippines
-        "malaysia economy", "malaysia investment", "ringgit",
-        "thailand economy", "thailand investment", "baht",
-        "philippines economy", "philippines investment",
-        # Capital flows
-        "capital flows asia", "foreign investment asia",
-        "supply chain relocation", "china alternatives",
-        "manufacturing shift asia", "asia fdi",
-        "asean gdp", "asean growth", "asean trade",
+        "china plus one", "make in india",
+        "malaysia economy", "ringgit",
+        "thailand economy", "baht",
+        "philippines economy",
         "singapore economy", "singapore growth",
+        "supply chain relocation", "china alternatives",
+        "manufacturing shift asia", "sea investment",
     ],
 }
 
@@ -347,17 +330,22 @@ THEME_GEO_REQUIRED = {
         "wall street", "us economy", "u.s.", "american economy",
     ],
     "Japan Yield Curve Control & BoJ Policy": [
-        "japan", "japanese", "boj", "bank of japan", "yen", "jpy",
-        "nikkei", "tokyo", "ueda", "jgb",
+        "japan", "japanese", "boj", "bank of japan",
+        "yen", "jpy", "nikkei", "tokyo", "ueda", "jgb",
     ],
     "Southeast Asia Capital Flows": [
-        "vietnam", "indonesia", "india", "malaysia", "thailand",
-        "philippines", "singapore", "asean", "sea", "asia",
-        "southeast asia", "jakarta", "hanoi",
+        "southeast asia", "asean", "singapore", "malaysia",
+        "indonesia", "thailand", "vietnam", "philippines",
+        "bank indonesia", "bsp", "bank negara",
+        "monetary authority of singapore", "mas",
+        "baht", "rupiah", "ringgit", "peso",
+        "jakarta", "hanoi", "manila", "kuala lumpur", "bangkok",
     ],
     "US Tariffs & Trade War": [
-        "tariff", "tariffs", "trade war", "us trade", "trump trade",
-        "import duty", "export control", "wto", "trade policy",
+        "tariff", "tariffs", "trade war", "us trade",
+        "trump trade", "import duty", "export control",
+        "wto", "trade policy", "ustr", "decoupling",
+        "de-risking", "chip ban", "section 301",
     ],
 }
 
@@ -674,12 +662,12 @@ NON_MACRO_BLOCKLIST = [
 # Require these minimum scores per theme to avoid weak matches
 # Title match = 3pts, body match = 1pt — score of 3 means at least 1 title keyword hit
 THEME_MIN_SCORES = {
-    "Federal Reserve Policy":                3,
-    "US Inflation":                          3,
-        "Blockchain & Digital Assets":           3,
-    "US Tariffs & Trade War":                2,  # broad theme — lower threshold
-    "Japan Yield Curve Control & BoJ Policy": 3,
-    "Southeast Asia Capital Flows":          2,  # lower threshold — niche coverage
+    "Federal Reserve Policy":                 3,
+    "US Inflation":                           3,
+    "Blockchain & Digital Assets":            3,
+    "US Tariffs & Trade War":                 1,
+    "Japan Yield Curve Control & BoJ Policy": 1,
+    "Southeast Asia Capital Flows":           1,
 }
 
 def classify_theme(title: str, content: str) -> str:
@@ -708,10 +696,17 @@ def classify_theme(title: str, content: str) -> str:
     if scores[best] < min_score:
         return "Other"
 
-    title_keywords = [kw for kw in THEME_KEYWORDS[best] if kw in title_lower and len(kw) >= 4]
-    content_keywords = [kw for kw in THEME_KEYWORDS[best] if kw in text and len(kw) >= 5]
-    if not title_keywords and len(content_keywords) < 2:
-        return "Other"
+    # New themes with niche/long keywords are exempt from title keyword requirement
+    EXEMPT_FROM_TITLE_CHECK = {
+        "US Tariffs & Trade War",
+        "Japan Yield Curve Control & BoJ Policy",
+        "Southeast Asia Capital Flows",
+    }
+    if best not in EXEMPT_FROM_TITLE_CHECK:
+        title_keywords = [kw for kw in THEME_KEYWORDS[best] if kw in title_lower and len(kw) >= 4]
+        content_keywords = [kw for kw in THEME_KEYWORDS[best] if kw in text and len(kw) >= 5]
+        if not title_keywords and len(content_keywords) < 2:
+            return "Other"
 
     # Geographic constraint — article must contain at least one required geo term
     if best in THEME_GEO_REQUIRED:
