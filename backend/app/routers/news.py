@@ -671,13 +671,13 @@ def classify_theme(title: str, content: str) -> str:
     title_lower = title.lower()
     text = (title + " " + (content or "")).lower()
 
-    # Reject non-macro content — use word boundary check for short terms
+    # Reject non-macro content
+    # Short sport/entertainment terms need word-boundary check to avoid false positives:
+    # "nfl" must NOT match inside "inflows", "nba" must NOT match inside "outbalance"
     for blocked in NON_MACRO_BLOCKLIST:
         if len(blocked) <= 5:
-            # Short terms need word boundary to avoid false positives
-            # e.g. "nfl" should not match "inflows", "nba" should not match "cannabal"
-            import re as _re_check
-            if _re_check.search(r'' + _re_check.escape(blocked) + r'', title_lower):
+            padded = " " + title_lower + " "
+            if (" " + blocked + " ") in padded:
                 return "Other"
         else:
             if blocked in title_lower:
