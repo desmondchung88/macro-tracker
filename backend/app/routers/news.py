@@ -1496,6 +1496,142 @@ async def ingest_news(background_tasks: BackgroundTasks, db: Session = Depends(g
         }
     }
 
+# ── Targeted backfill queries for underserved themes ─────────────────────────
+BACKFILL_QUERIES = {
+    "US Tariffs & Trade War": [
+        "tariffs trade war 2026",
+        "Trump tariffs China trade",
+        "export controls semiconductor",
+        "trade war supply chain",
+        "protectionism decoupling trade",
+        "US China tariff retaliation",
+        "USTR section 301 tariffs",
+        "trade deficit tariffs economy",
+        "chip ban export restrictions",
+        "tariffs inflation consumers",
+    ],
+    "Japan Yield Curve Control & BoJ Policy": [
+        "Bank of Japan Ueda rate hike",
+        "yen carry trade unwind",
+        "JGB yield curve control BOJ",
+        "yen dollar exchange rate BOJ",
+        "Japan monetary policy normalisation",
+        "BOJ rate decision yen",
+        "Japanese yen intervention FX",
+        "Japan inflation wages BOJ",
+        "yen weakens strengthens dollar",
+        "carry trade unwinding global",
+    ],
+    "Southeast Asia Capital Flows": [
+        "ASEAN foreign direct investment",
+        "Vietnam manufacturing FDI economy",
+        "Indonesia economy investment growth",
+        "China plus one Southeast Asia",
+        "emerging Asia capital flows",
+        "Southeast Asia supply chain",
+        "India manufacturing investment economy",
+        "Singapore Malaysia Thailand economy",
+        "ASEAN central bank monetary policy",
+        "Asia capital outflows foreign investors",
+    ],
+}
+
+@router.post("/backfill")
+async def backfill_themes(
+    background_tasks: BackgroundTasks,
+    days: int = 30,
+    db: Session = Depends(get_db)
+):
+    """
+    Backfill articles for the 3 new themes from the past N days.
+    Uses targeted queries specifically designed for each theme.
+    NewsAPI free tier supports up to 30 days of historical data.
+    Call this once after adding new themes to populate their history.
+    """
+    async def _run_backfill(days: int):
+        api_key = os.getenv("NEWS_API_KEY")
+        if not api_key:
+            print("[Backfill] No NEWS_API_KEY — skipping NewsAPI backfill")
+            return
+
+        from datetime import timedelta
+        print(f"[Backfill] Starting {days}-day backfill for 3 underserved themes...")
+        total_saved = 0
+
+        # Fetch day by day to maximise article variety
+        # NewsAPI returns different results when you narrow the date range
+        for days_ago in range(days, 0, -3):  # step 3 days at a time
+            from_dt = datetime.now(timezone.utc) - timedelta(days=days_ago)
+            to_dt   = from_dt + timedelta(days=3)
+            from_str = from_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+            to_str   = to_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+            raw = []
+            async with httpx.AsyncClient() as client:
+                for theme_name, queries in BACKFILL_QUERIES.items():
+                    for query in queries:
+                        try:
+                            r = await client.get(
+                                "https://newsapi.org/v2/everything",
+                                params={
+                                    "q": query,
+                                    "apiKey": api_key,
+                                    "language": "en",
+                                    "sortBy": "publishedAt",
+                                    "pageSize": 10,
+                                    "from": from_str,
+                                    "to": to_str,
+                                },
+                                timeout=15,
+                            )
+                            if r.status_code == 200:
+                                for a in r.json().get("articles", []):
+                                    raw.append({
+                                        "title":        a.get("title", ""),
+                                        "content":      a.get("description", ""),
+                                        "source":       a.get("source", {}).get("name", "NewsAPI"),
+                                        "url":          a.get("url", ""),
+                                        "published_at": a.get("publishedAt"),
+                                        "source_type":  "news",
+                                    })
+                            await asyncio.sleep(0.1)  # rate limit courtesy
+                        except Exception:
+                            continue
+
+            # Filter and save this batch
+            candidates = []
+            seen = set()
+            for a in raw:
+                title = a.get("title", "")
+                if not title or title in seen:
+                    continue
+                seen.add(title)
+                candidate = prepare_article(
+                    db, title, a.get("content",""),
+                    a.get("source",""), a.get("url",""),
+                    a.get("published_at"), "news"
+                )
+                if candidate:
+                    candidates.append(candidate)
+
+            if candidates:
+                saved = await bulk_save_articles(db, candidates)
+                total_saved += saved
+                print(f"[Backfill] {from_str[:10]} to {to_str[:10]}: saved {saved} articles")
+
+        # Recalculate Bollinger Bands with new historical data
+        from app.trend_engine import recalculate_all_themes
+        recalculate_all_themes(db)
+        print(f"[Backfill] Complete — {total_saved} total articles saved across 3 themes")
+
+    background_tasks.add_task(_run_backfill, days)
+    return {
+        "message": f"Backfill started for {days} days of history",
+        "themes": list(BACKFILL_QUERIES.keys()),
+        "note": "This runs in the background — check logs for progress. Takes 2-5 minutes."
+    }
+
+
 @router.post("/recalculate")
 def recalculate_trends(db: Session = Depends(get_db)):
     from app.trend_engine import recalculate_all_themes
