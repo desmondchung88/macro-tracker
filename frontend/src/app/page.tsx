@@ -32,14 +32,8 @@ const THEME_CORRELATIONS: Record<string, {theme: string; correlation: number; re
     { theme: 'Japan Yield Curve Control & BoJ Policy',    correlation: -0.7, reason: 'BoJ hiking as Fed pauses — divergence' },
     { theme: 'Southeast Asia Capital Flows',              correlation: +0.4, reason: 'Lower US rates encourage EM capital inflows' },
   ],
-  'China Economic Slowdown': [
-    { theme: 'US Tariffs & Trade War',                    correlation: +0.7, reason: 'Trade war compounds China slowdown' },
-    { theme: 'Southeast Asia Capital Flows',              correlation: -0.6, reason: 'China slowdown accelerates FDI shift to SEA' },
-    { theme: 'Federal Reserve Policy',                    correlation: -0.4, reason: 'China eases as US tightens — divergence' },
-  ],
   'US Tariffs & Trade War': [
     { theme: 'US Inflation',                              correlation: +0.8, reason: 'Tariffs raise import prices directly' },
-    { theme: 'China Economic Slowdown',                   correlation: +0.7, reason: 'Trade war compounds China slowdown' },
     { theme: 'Southeast Asia Capital Flows',              correlation: -0.5, reason: 'Trade war accelerates China exodus to SEA' },
     { theme: 'Federal Reserve Policy',                    correlation: +0.5, reason: 'Tariff inflation complicates Fed cuts' },
   ],
@@ -49,7 +43,6 @@ const THEME_CORRELATIONS: Record<string, {theme: string; correlation: number; re
     { theme: 'Blockchain & Digital Assets',               correlation: +0.4, reason: 'Yen carry unwind triggers risk-off in crypto' },
   ],
   'Southeast Asia Capital Flows': [
-    { theme: 'China Economic Slowdown',                   correlation: -0.6, reason: 'China slowdown accelerates FDI shift to SEA' },
     { theme: 'US Tariffs & Trade War',                    correlation: -0.5, reason: 'Trade war makes SEA manufacturing more attractive' },
     { theme: 'Federal Reserve Policy',                    correlation: +0.4, reason: 'Lower US rates encourage EM capital inflows to SEA' },
   ],
@@ -57,14 +50,12 @@ const THEME_CORRELATIONS: Record<string, {theme: string; correlation: number; re
     { theme: 'Federal Reserve Policy',                    correlation: -0.6, reason: 'Rate cuts drive crypto risk-on rally' },
     { theme: 'US Inflation',                              correlation: +0.5, reason: 'Bitcoin marketed as inflation hedge' },
     { theme: 'Japan Yield Curve Control & BoJ Policy',    correlation: +0.4, reason: 'Yen carry unwind triggers risk-off in crypto' },
-    { theme: 'China Economic Slowdown',                   correlation: -0.4, reason: 'China crypto bans suppress global market' },
   ],
 }
 
 const THEME_KEYWORDS: Record<string, string[]> = {
   'US Inflation':              ['inflation', 'cpi', 'pce', 'consumer price', 'price index', 'cost of living', 'core inflation'],
   'Federal Reserve Policy':    ['federal reserve', 'fed', 'powell', 'rate hike', 'interest rate', 'fomc', 'monetary policy', 'rate cut', 'basis points'],
-  'China Economic Slowdown':   ['china', 'chinese economy', 'yuan', 'renminbi', 'beijing', 'factory output', 'caixin'],
 
   'US Tariffs & Trade War':                ['tariff', 'trade war', 'trump tariff', 'import duty', 'trade policy', 'decoupling'],
   'Japan Yield Curve Control & BoJ Policy': ['boj', 'bank of japan', 'yen', 'yield curve', 'carry trade', 'jgb', 'ueda'],

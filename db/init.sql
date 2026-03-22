@@ -48,7 +48,6 @@ CREATE INDEX IF NOT EXISTS articles_published_idx ON articles (published_at DESC
 INSERT INTO themes (name, article_count, trend_score, status) VALUES
     ('US Inflation',                              0, 0, 'neutral'),
     ('Federal Reserve Policy',                    0, 0, 'neutral'),
-    ('China Economic Slowdown',                   0, 0, 'neutral'),
     ('US Tariffs & Trade War',                    0, 0, 'neutral'),
     ('Japan Yield Curve Control & BoJ Policy',    0, 0, 'neutral'),
     ('Southeast Asia Capital Flows',              0, 0, 'neutral'),

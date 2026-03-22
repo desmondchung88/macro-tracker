@@ -19,12 +19,6 @@ STATIC_RISKS = {
         {"implication": "Yield curve likely to steepen as long-end bonds sell off on fiscal supply concerns.", "asset_class": "rates", "severity": "high"},
         {"implication": "Investment grade spreads widen modestly; covenant-lite loans face covenant breach risk.", "asset_class": "credit", "severity": "medium"},
     ],
-    "China Economic Slowdown": [
-        {"implication": "Commodity-exposed equities (mining, energy) face demand headwinds as Chinese industrial activity contracts.", "asset_class": "equities", "severity": "high"},
-        {"implication": "AUD, BRL, CLP weaken as Chinese demand for raw materials falls, pressuring commodity currencies.", "asset_class": "fx", "severity": "high"},
-        {"implication": "Global growth expectations fall, supporting safe-haven bond demand and pushing yields lower.", "asset_class": "rates", "severity": "medium"},
-        {"implication": "Asian EM credit spreads widen; supply chain disruptions increase counterparty risk.", "asset_class": "credit", "severity": "medium"},
-    ],
     "US Tariffs & Trade War": [
         {"implication": "Export-heavy equities face revenue compression as retaliatory tariffs reduce overseas sales volumes.", "asset_class": "equities", "severity": "high"},
         {"implication": "USD strengthens on safe-haven demand but erodes competitiveness of US exporters in global markets.", "asset_class": "fx", "severity": "high"},

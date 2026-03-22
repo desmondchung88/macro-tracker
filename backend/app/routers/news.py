@@ -24,13 +24,7 @@ MACRO_QUERIES = [
     "Fed rate cut 2025 2026 expectations",
     "Powell testimony Congress economy",
     "quantitative tightening balance sheet fed",
-    # China Economic Slowdown
-    "China economy GDP slowdown 2026",
-    "China factory output manufacturing PMI",
-    "PBOC yuan renminbi policy stimulus",
-    "China deflation consumer spending weak",
-    "China property market real estate crisis",
-    "China trade surplus exports record",
+
     # US Tariffs & Trade War — will generate 20+ articles/day
     "Trump tariffs trade war 2026",
     "US China trade tariffs escalation",
@@ -217,27 +211,6 @@ THEME_KEYWORDS = {
         "unemployment mandate", "dual mandate", "full employment",
         "us economy", "american economy", "wall street",
     ],
-    "China Economic Slowdown": [
-        # Macro policy
-        "china gdp", "chinese economy", "pboc", "china growth", "china slowdown",
-        "china recession", "china stimulus", "beijing policy", "xi jinping economy",
-        "china rate", "loan prime rate", "china monetary", "china fiscal",
-        # Trade & exports (macro level)
-        "china trade surplus", "china exports", "china imports", "china tariff",
-        "china trade war", "china supply chain", "renminbi", "yuan depreciation",
-        "yuan appreciation", "china currency", "de-dollarization",
-        # Property & consumption
-        "china property", "chinese property", "evergrande", "china real estate",
-        "china deflation", "china consumer", "china retail sales", "china spending",
-        "china property market", "china home prices", "china housing",
-        # Labour & demographics
-        "china unemployment", "china youth unemployment", "china population",
-        "china workforce", "china demographic", "china birth rate", "china aging",
-        # Manufacturing & industry
-        "china pmi", "caixin pmi", "china factory", "china manufacturing",
-        "china industrial output", "china production", "china electric vehicle",
-        "china tech", "china semiconductor", "china ai",
-    ],
     "US Tariffs & Trade War": [
         # Core tariff language
         "tariff", "tariffs", "trade war", "trade conflict",
@@ -369,10 +342,6 @@ THEME_KEYWORDS = {
 # Geographic required terms per theme — article MUST contain at least one
 THEME_GEO_REQUIRED = {
 
-    "China Economic Slowdown": [
-        "china", "chinese", "beijing", "shanghai", "pboc", "yuan",
-        "renminbi", "hong kong", "xi jinping", "caixin",
-    ],
     "Federal Reserve Policy": [
         "federal reserve", "fed ", "powell", "fomc", "fed funds",
         "wall street", "us economy", "u.s.", "american economy",
@@ -707,8 +676,7 @@ NON_MACRO_BLOCKLIST = [
 THEME_MIN_SCORES = {
     "Federal Reserve Policy":                3,
     "US Inflation":                          3,
-    "China Economic Slowdown":               3,
-    "Blockchain & Digital Assets":           3,
+        "Blockchain & Digital Assets":           3,
     "US Tariffs & Trade War":                2,  # broad theme — lower threshold
     "Japan Yield Curve Control & BoJ Policy": 3,
     "Southeast Asia Capital Flows":          2,  # lower threshold — niche coverage
@@ -749,19 +717,6 @@ def classify_theme(title: str, content: str) -> str:
     if best in THEME_GEO_REQUIRED:
         geo_terms = THEME_GEO_REQUIRED[best]
         if not any(g in text for g in geo_terms):
-            return "Other"
-
-    # China-specific macro quality gate
-    if best == "China Economic Slowdown":
-        china_macro_indicators = [
-            "gdp", "growth", "economy", "slowdown", "recession", "stimulus",
-            "monetary", "fiscal", "trade", "export", "import", "yuan", "renminbi",
-            "inflation", "deflation", "pmi", "manufacturing", "consumption",
-            "property market", "real estate", "unemployment", "population",
-            "pboc", "rate", "tariff", "surplus", "deficit", "supply chain",
-            "electric vehicle", "semiconductor", "demographic",
-        ]
-        if not any(ind in text for ind in china_macro_indicators):
             return "Other"
 
     # Japan quality gate — must be about policy/markets not travel/culture
