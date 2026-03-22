@@ -1,3 +1,4 @@
+# MacroSight news.py v3 — fentanyl/shunto/sensex keywords — 2026-03-22
 import os, httpx, asyncio, xml.etree.ElementTree as ET
 from app.sentiment_engine import finbert_score, finbert_score_sync, get_sentiment_method
 from datetime import datetime, timezone
