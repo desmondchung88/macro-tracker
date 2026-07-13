@@ -1,0 +1,34 @@
+server:
+  port: ${MARKET_PORT:8090}
+
+spring:
+  application:
+    name: market-service
+  datasource:
+    # Shares the SAME Postgres as the FastAPI backend, different tables.
+    url: ${MARKET_DB_URL:jdbc:postgresql://localhost:5432/macro_tracker}
+    username: ${POSTGRES_USER:macro_user}
+    password: ${POSTGRES_PASSWORD:macro_pass}
+  jpa:
+    hibernate:
+      ddl-auto: update          # auto-creates the market_ticks table on first boot
+    open-in-view: false          # avoid lazy-loading surprises in controllers
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+market:
+  finnhub:
+    base-url: ${FINNHUB_BASE_URL:https://finnhub.io/api/v1}
+    token: ${FINNHUB_TOKEN:}     # get a free key at https://finnhub.io — REQUIRED for live data
+  symbols: ${MARKET_SYMBOLS:AAPL,MSFT,SPY,NVDA,JPM}
+  poll-interval-ms: ${MARKET_POLL_MS:5000}
+  cors:
+    origins: ${MARKET_CORS_ORIGINS:http://localhost:3000}
