@@ -103,10 +103,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# CORS_ORIGINS: comma-separated list, e.g.
+#   CORS_ORIGINS=https://macrosight.vercel.app,https://staging.macrosight.app
+# Falls back to localhost dev origins when unset. The old wildcard+credentials
+# combo is spec-illegal (browsers reject it) — never reintroduce it.
+_cors_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_cors_origins or ["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origin_regex=r"https://.*\.vercel\.app",  # Vercel preview deployments
+    allow_credentials=False,  # no cookie/session auth — admin key travels in a header
     allow_methods=["*"],
     allow_headers=["*"],
 )

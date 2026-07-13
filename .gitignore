@@ -1,5 +1,22 @@
-".env" 
-"__pycache__" 
-".next" 
-"node_modules" 
-".env" 
+# Secrets — never commit
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+
+# JVM / Gradle (market-service)
+market-service/build/
+market-service/.gradle/
+
+# IDE / OS noise
+.idea/
+.vscode/
+*.iml
+Thumbs.db

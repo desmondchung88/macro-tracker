@@ -918,7 +918,9 @@ export default function Dashboard() {
   const ingestNews = async () => {
     setIngesting(true); toast('Fetching latest macro news...', 'info')
     try {
-      await fetch(API + '/api/news/ingest', { method: 'POST' })
+      const res = await fetch(API + '/api/news/ingest', { method: 'POST' })
+      if (res.status === 403) { setIngesting(false); toast('Ingestion is admin-protected on this deployment', 'error'); return }
+      if (!res.ok) { setIngesting(false); toast(`Ingestion failed (HTTP ${res.status})`, 'error'); return }
       setTimeout(async () => { await fetchAll(); setIngesting(false); toast('News ingestion complete', 'success') }, 5000)
     } catch { setIngesting(false); toast('News ingestion failed', 'error') }
   }

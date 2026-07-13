@@ -1,0 +1,6 @@
+# Test/dev dependencies — install on top of requirements.txt (or standalone:
+# the chat test suite only needs these four; it never touches Postgres).
+pytest>=8.0
+fastapi>=0.111
+sqlalchemy>=2.0
+httpx>=0.27

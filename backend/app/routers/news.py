@@ -4,8 +4,9 @@ from app.sentiment_engine import finbert_score, finbert_score_sync, get_sentimen
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, BackgroundTasks
 from sqlalchemy.orm import Session
-from app.database import get_db
+from app.database import get_db, SessionLocal
 from app.models import Article, Theme
+from app.security import require_admin_key
 
 router = APIRouter()
 
@@ -1588,16 +1589,26 @@ async def fetch_and_store_news(db: Session, days_back: int = 1):
     print("[Ingest] Complete.")
     return {"saved": saved, "candidates": len(candidates), "raw_fetched": len(all_raw)}
 
-@router.post("/ingest")
-async def ingest_news(background_tasks: BackgroundTasks, db: Session = Depends(get_db),
-                      days_back: int = 1):
+async def _ingest_with_own_session(days_back: int):
+    """Background tasks outlive the request — the request-scoped session from
+    Depends(get_db) may already be closed by the time this runs. Own session."""
+    db = SessionLocal()
+    try:
+        await fetch_and_store_news(db, days_back=days_back)
+    finally:
+        db.close()
+
+
+@router.post("/ingest", dependencies=[Depends(require_admin_key)])
+async def ingest_news(background_tasks: BackgroundTasks, days_back: int = 1):
     """
     Multi-source ingestion across 7 source types.
 
     ?days_back=N  backfill up to N days of history via NewsAPI (max 30).
     Use to fill timeline gaps: POST /api/news/ingest?days_back=20
+    Protected: requires X-Admin-Key when ADMIN_API_KEY is set.
     """
-    background_tasks.add_task(fetch_and_store_news, db, days_back=min(days_back, 30))
+    background_tasks.add_task(_ingest_with_own_session, min(days_back, 30))
     return {
         "message": f"Ingestion started (days_back={days_back}). Tip: use ?days_back=20 to backfill gaps.",
         "sources": {
@@ -1651,93 +1662,97 @@ BACKFILL_QUERIES = {
     ],
 }
 
-@router.post("/backfill")
+@router.post("/backfill", dependencies=[Depends(require_admin_key)])
 async def backfill_themes(
     background_tasks: BackgroundTasks,
     days: int = 30,
-    db: Session = Depends(get_db)
 ):
     """
     Backfill articles for the 3 new themes from the past N days.
     Uses targeted queries specifically designed for each theme.
     NewsAPI free tier supports up to 30 days of historical data.
     Call this once after adding new themes to populate their history.
+    Protected: requires X-Admin-Key when ADMIN_API_KEY is set.
     """
     async def _run_backfill(days: int):
         api_key = os.getenv("NEWS_API_KEY")
         if not api_key:
             print("[Backfill] No NEWS_API_KEY — skipping NewsAPI backfill")
             return
+        # Own session — the request-scoped one is closed once the response returns
+        db = SessionLocal()
+        try:
+            from datetime import timedelta
+            print(f"[Backfill] Starting {days}-day backfill for 3 underserved themes...")
+            total_saved = 0
 
-        from datetime import timedelta
-        print(f"[Backfill] Starting {days}-day backfill for 3 underserved themes...")
-        total_saved = 0
+            # Fetch day by day to maximise article variety
+            # NewsAPI returns different results when you narrow the date range
+            for days_ago in range(days, 0, -3):  # step 3 days at a time
+                from_dt = datetime.now(timezone.utc) - timedelta(days=days_ago)
+                to_dt   = from_dt + timedelta(days=3)
+                from_str = from_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+                to_str   = to_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
-        # Fetch day by day to maximise article variety
-        # NewsAPI returns different results when you narrow the date range
-        for days_ago in range(days, 0, -3):  # step 3 days at a time
-            from_dt = datetime.now(timezone.utc) - timedelta(days=days_ago)
-            to_dt   = from_dt + timedelta(days=3)
-            from_str = from_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
-            to_str   = to_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+                raw = []
+                async with httpx.AsyncClient() as client:
+                    for theme_name, queries in BACKFILL_QUERIES.items():
+                        for query in queries:
+                            try:
+                                r = await client.get(
+                                    "https://newsapi.org/v2/everything",
+                                    params={
+                                        "q": query,
+                                        "apiKey": api_key,
+                                        "language": "en",
+                                        "sortBy": "publishedAt",
+                                        "pageSize": 10,
+                                        "from": from_str,
+                                        "to": to_str,
+                                    },
+                                    timeout=15,
+                                )
+                                if r.status_code == 200:
+                                    for a in r.json().get("articles", []):
+                                        raw.append({
+                                            "title":        a.get("title", ""),
+                                            "content":      a.get("description", ""),
+                                            "source":       a.get("source", {}).get("name", "NewsAPI"),
+                                            "url":          a.get("url", ""),
+                                            "published_at": a.get("publishedAt"),
+                                            "source_type":  "news",
+                                        })
+                                await asyncio.sleep(0.1)  # rate limit courtesy
+                            except Exception:
+                                continue
 
-            raw = []
-            async with httpx.AsyncClient() as client:
-                for theme_name, queries in BACKFILL_QUERIES.items():
-                    for query in queries:
-                        try:
-                            r = await client.get(
-                                "https://newsapi.org/v2/everything",
-                                params={
-                                    "q": query,
-                                    "apiKey": api_key,
-                                    "language": "en",
-                                    "sortBy": "publishedAt",
-                                    "pageSize": 10,
-                                    "from": from_str,
-                                    "to": to_str,
-                                },
-                                timeout=15,
-                            )
-                            if r.status_code == 200:
-                                for a in r.json().get("articles", []):
-                                    raw.append({
-                                        "title":        a.get("title", ""),
-                                        "content":      a.get("description", ""),
-                                        "source":       a.get("source", {}).get("name", "NewsAPI"),
-                                        "url":          a.get("url", ""),
-                                        "published_at": a.get("publishedAt"),
-                                        "source_type":  "news",
-                                    })
-                            await asyncio.sleep(0.1)  # rate limit courtesy
-                        except Exception:
-                            continue
+                # Filter and save this batch
+                candidates = []
+                seen = set()
+                for a in raw:
+                    title = a.get("title", "")
+                    if not title or title in seen:
+                        continue
+                    seen.add(title)
+                    candidate = prepare_article(
+                        db, title, a.get("content",""),
+                        a.get("source",""), a.get("url",""),
+                        a.get("published_at"), "news"
+                    )
+                    if candidate:
+                        candidates.append(candidate)
 
-            # Filter and save this batch
-            candidates = []
-            seen = set()
-            for a in raw:
-                title = a.get("title", "")
-                if not title or title in seen:
-                    continue
-                seen.add(title)
-                candidate = prepare_article(
-                    db, title, a.get("content",""),
-                    a.get("source",""), a.get("url",""),
-                    a.get("published_at"), "news"
-                )
-                if candidate:
-                    candidates.append(candidate)
+                if candidates:
+                    saved = await bulk_save_articles(db, candidates)
+                    total_saved += saved
+                    print(f"[Backfill] {from_str[:10]} to {to_str[:10]}: saved {saved} articles")
 
-            if candidates:
-                saved = await bulk_save_articles(db, candidates)
-                total_saved += saved
-                print(f"[Backfill] {from_str[:10]} to {to_str[:10]}: saved {saved} articles")
-
-        # Recalculate Bollinger Bands with new historical data
-        from app.trend_engine import recalculate_all_themes
-        recalculate_all_themes(db)
-        print(f"[Backfill] Complete — {total_saved} total articles saved across 3 themes")
+            # Recalculate Bollinger Bands with new historical data
+            from app.trend_engine import recalculate_all_themes
+            recalculate_all_themes(db)
+            print(f"[Backfill] Complete — {total_saved} total articles saved across 3 themes")
+        finally:
+            db.close()
 
     background_tasks.add_task(_run_backfill, days)
     return {
@@ -1753,9 +1768,10 @@ def recalculate_trends(db: Session = Depends(get_db)):
     results = recalculate_all_themes(db)
     return {"recalculated": len(results), "themes": results}
 
-@router.delete("/theme/{theme_name}")
+@router.delete("/theme/{theme_name}", dependencies=[Depends(require_admin_key)])
 def delete_theme(theme_name: str, db: Session = Depends(get_db)):
-    """Delete a theme and all its articles from the database."""
+    """Delete a theme and all its articles from the database.
+    Protected: requires X-Admin-Key when ADMIN_API_KEY is set."""
     from app.models import Theme as ThemeModel, RiskImplication
     from sqlalchemy import text
     db.query(Article).filter(Article.theme == theme_name).delete()
@@ -1768,10 +1784,11 @@ def delete_theme(theme_name: str, db: Session = Depends(get_db)):
     db.commit()
     return {"deleted": deleted > 0, "theme": theme_name}
 
-@router.post("/rescore")
+@router.post("/rescore", dependencies=[Depends(require_admin_key)])
 def rescore_all_articles(db: Session = Depends(get_db)):
     """Re-score AND re-classify all existing articles with latest keyword/sentiment lists.
-    Call after updating THEME_KEYWORDS, BEARISH_WORDS, or BULLISH_WORDS."""
+    Call after updating THEME_KEYWORDS, BEARISH_WORDS, or BULLISH_WORDS.
+    Protected: requires X-Admin-Key when ADMIN_API_KEY is set."""
     from app.models import Article as ArticleModel
     articles = db.query(ArticleModel).all()
     removed = 0

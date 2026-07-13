@@ -162,27 +162,38 @@ async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
 
     print(f"[Chat] Theme: {req.theme} | Q: {req.question[:80]}")
 
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": "llama-3.1-8b-instant",
-                "max_tokens": 600,
-                "temperature": 0.3,   # lower = more factual, less creative
-                "messages": messages,
-            },
-            timeout=30,
-        )
+    UNAVAILABLE = {"answer": "AI analyst is temporarily unavailable. Please try again.", "sources": []}
+
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": "llama-3.1-8b-instant",
+                    "max_tokens": 600,
+                    "temperature": 0.3,   # lower = more factual, less creative
+                    "messages": messages,
+                },
+                timeout=30,
+            )
+    except httpx.HTTPError as e:
+        # Timeouts, DNS failures, connection resets — degrade, don't 500
+        print(f"[Chat] Groq request failed: {type(e).__name__}: {e}")
+        return UNAVAILABLE
 
     if response.status_code != 200:
         print(f"[Chat] Groq error {response.status_code}: {response.text[:200]}")
-        return {"answer": "AI analyst is temporarily unavailable. Please try again.", "sources": []}
+        return UNAVAILABLE
 
-    answer = response.json()["choices"][0]["message"]["content"].strip()
+    try:
+        answer = response.json()["choices"][0]["message"]["content"].strip()
+    except (KeyError, IndexError, ValueError) as e:
+        print(f"[Chat] Groq returned malformed body: {e}")
+        return UNAVAILABLE
 
     # ── Post-processing: strip any price targets that slipped through ─────────
     # If the AI mentions specific % rally/drop figures for individual assets, replace
