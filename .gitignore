@@ -32,3 +32,6 @@ PITCH SCRIPT*
 PILOT AGREEMENT*
 SWISS-ASIA*
 *RESPONSE BRIEF*
+
+# TypeScript build cache
+*.tsbuildinfo
