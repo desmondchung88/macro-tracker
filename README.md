@@ -1,213 +1,131 @@
-# 📡 Macro Economics Tracker
-> AI-powered macro news intelligence for asset managers
+# MacroSight
 
-## Hackathon Submission Summary
+AI-driven macro-theme intelligence for institutional investors.
 
-Macro Economics Tracker is an automated data pipeline and real-time dashboard that aggregates news from 7 source types, classifies articles into macro themes, detects sentiment shifts, and generates AI-powered risk implications — giving asset managers early warning signals before themes move markets.
-
-Bloomberg Terminal costs $24,000 per year per seat. This runs entirely on free-tier APIs.
-
-## How it solves the problem statement
-
-Asset managers manually scan fragmented platforms, often missing critical shifts before they move markets. Our tracker automates this end-to-end:
-
-**Intelligent Ingestion** — Aggregates live data from Reuters, Fed, ECB, SEC, Reddit, and more using Levenshtein fuzzy deduplication (85% threshold) and strict institutional whitelists to eliminate noise.
-
-**Smart Classification** — Categorises themes using geographic NLP constraints and scores sentiment with FinBERT (ProsusAI/finbert), a BERT model fine-tuned on financial news, with a keyword scorer fallback for resilience.
-
-**Identifies HOT/COOL Themes** — Applies Bollinger Band anomaly detection on 14-day rolling article volumes to instantly flag trend breakouts — same method as the Financial Times.
-
-**Proposes Risk Implications** — Integrates Groq AI (Llama 3.1) to generate actionable, asset-class specific risk profiles with full source citations.
-
-**Surfaces Correlations** — Computes Pearson correlation coefficients across all theme pairs from 14-day sentiment series and renders an interactive network graph showing how macro themes move together.
-
-**Conversational AI Analyst** — A RAG-powered Deep Dive chat lets analysts ask questions about any theme. Answers are grounded exclusively in ingested articles, with cited sources for every response.
+MacroSight ingests macro news from 7 source families, scores every headline with a finance-specific NLP model, detects which themes are statistically anomalous, and generates risk implications with traceable citations.
 
 ---
 
-## ✨ Key Features
+## Architecture
 
-| Feature | Detail |
-|---|---|
-| 🔴 HOT / COOL theme detection | Bollinger Band anomaly detection — same method as FT trending topics |
-| 🧠 FinBERT sentiment | ProsusAI/finbert neural network via HuggingFace API — not keyword matching |
-| ⏱️ Recency-weighted sentiment | Recent articles count more — today's news weighted 10× vs 8-day-old articles |
-| 📊 14-day timeline | Article volume bar chart + daily sentiment trend line per theme |
-| 🔗 Correlation network graph | Pearson r computed from 14-day sentiment series — interactive node graph + matrix |
-| 💬 Deep Dive AI chat | RAG-powered chat — Groq answers grounded in your ingested articles, with citations |
-| ⚖️ Source quality tiers | 40+ whitelisted institutional domains; tabloids and state media explicitly blocked |
-| 🌍 Geographic NLP filter | European Energy Crisis requires European geo-terms — LA gas prices filtered out |
-| 🔁 Fuzzy deduplication | Levenshtein similarity catches near-duplicate headlines globally across all themes |
-| 📎 AI citation traceability | Every risk card and chat answer cites the exact headlines that triggered it |
+Three services sharing one PostgreSQL database:
+
+| Service | Stack | Port | Role |
+|---|---|---|---|
+| `backend` | Python · FastAPI | 8000 | News ingestion, FinBERT sentiment, trend detection, RAG chat |
+| `market-service` | Kotlin · Spring Boot | 8090 | Live market-quote poller (`@Scheduled`, 5s) + read API |
+| `frontend` | Next.js 14 · React | 3000 | Dashboard |
+| `db` | PostgreSQL 16 | 5432 | Shared store |
+
+**Pipeline:** sources → async ingestion → batched FinBERT scoring → PostgreSQL → Bollinger-band theme detection → dashboard / API
 
 ---
 
-## 🚀 Quick Start
+## Quick start
 
-### Prerequisites
-- Docker Desktop installed and running
-- Git
+**Prerequisites:** Docker Desktop (running)
 
-### 1. Clone the repo
 ```bash
 git clone https://github.com/desmondchung88/macro-tracker.git
 cd macro-tracker
-```
-
-### 2. Add your API keys
-```bash
-cp .env.example .env
-```
-
-Edit `.env` and fill in:
-```
-NEWS_API_KEY=            # https://newsapi.org (free tier)
-GROQ_API_KEY=            # https://console.groq.com (free — 14,400 req/day)
-HUGGINGFACE_API_KEY=     # https://huggingface.co/settings/tokens (free — enables FinBERT)
-YOUTUBE_API_KEY=         # optional
-GNEWS_API_KEY=           # optional
-```
-
-> **HuggingFace token settings:** Create a Fine-grained token → enable **"Make calls to Inference Providers"** only.
-
-### 3. Start everything
-```bash
+cp .env.example .env      # then add your API keys
 docker compose up --build
 ```
 
-> ⚠️ First build takes **10–15 minutes** — Docker downloads Python, PyTorch CPU, and all dependencies. Subsequent starts take under 30 seconds as layers are cached.
+First build takes 3–6 minutes. Then open **http://localhost:3000**.
 
-### 4. Run the database migration
+### Verify
+
 ```bash
-docker compose exec -T db psql -U macro_user -d macro_tracker -c "ALTER TABLE articles ADD COLUMN IF NOT EXISTS source_tier INTEGER DEFAULT 5;"
+curl http://localhost:8000/health            # backend + database
+curl http://localhost:8090/actuator/health   # market-service
 ```
 
-### 5. Visit the dashboard
-```
-http://localhost:3000
-```
+### Load data
 
-### 6. Ingest live news
-Click **Ingest News** in the header → wait ~10 seconds → articles populate across all 5 themes.
-
-### 7. Rescore articles with FinBERT
 ```bash
-curl -X POST http://localhost:8000/api/news/rescore
+curl -X POST http://localhost:8000/api/news/ingest
 ```
-Run this after every ingest to ensure FinBERT scores all articles with the latest sentiment model.
 
-### 8. Generate AI risk analysis
-Click any theme → click **✨ Generate** in the Risk panel → Groq AI produces 4 risk cards with source citations.
+Wait 30–60s, then refresh the dashboard. Ingestion also runs automatically every 4 hours.
+
+See [RUNBOOK.md](RUNBOOK.md) for the full guide and troubleshooting.
 
 ---
 
-## 🗺️ Dashboard Features
+## Environment variables
 
-| Tab | What it shows |
-|---|---|
-| **News Feed** | Articles sorted by source credibility tier, then recency. Sentiment badge per article. |
-| **14-Day History** | Article volume bar chart (HOT/elevated/normal) + daily sentiment trend line |
-| **Correlation Network** | Interactive Pearson r graph — click nodes to explore themes, hover edges for scores |
-| **Deep Dive AI** | RAG chat — ask any question, AI answers using only your ingested articles |
-
-### Verifying FinBERT is Active
-Visit `http://localhost:8000/health`:
-```json
-{
-  "status": "ok",
-  "database": "connected",
-  "sentiment_engine": "FinBERT (ProsusAI/finbert) via HuggingFace Inference API"
-}
-```
-The **🧠 FinBERT Active** badge also appears in the top header of the dashboard.
-
----
-
-## 🏗️ Architecture
-
-```
-┌─────────────────────────────────────────────────┐
-│  Browser → Next.js 14 (port 3000)               │
-│                   ↓                             │
-│  FastAPI Backend (port 8000)                    │
-│    ├── /api/themes    — Bollinger Band trends   │
-│    ├── /api/articles  — filtered news feed      │
-│    ├── /api/risks     — Groq AI risk cards      │
-│    ├── /api/news      — 7-source ingestion      │
-│    └── /api/chat      — RAG Deep Dive AI        │
-│                   ↓                             │
-│  PostgreSQL 16 + pgvector (port 5432)           │
-│  Redis (port 6379)                              │
-└─────────────────────────────────────────────────┘
-```
-
-## 🔧 Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | Next.js 14, Tailwind CSS, Recharts, D3 SVG |
-| Backend | FastAPI (Python), SQLAlchemy |
-| Database | PostgreSQL 16 + pgvector |
-| AI — Sentiment | FinBERT (ProsusAI/finbert) via HuggingFace Inference API |
-| AI — Risk & Chat | Groq API — Llama 3.1 8B Instant |
-| RAG | Article context injected into Groq prompt — grounded answers only |
-| Trend Detection | Bollinger Band anomaly detection + EWM smoothing |
-| Correlation | Pearson r coefficient on 14-day daily sentiment series |
-| Deduplication | Levenshtein fuzzy similarity (85% threshold, global scope) |
-| Infrastructure | Docker Compose (4 containers) |
-| Data Sources | NewsAPI, RSS feeds, Central Banks, SEC/CFTC/BIS/IMF, Reddit, YouTube, GNews |
-
----
-
-## 📋 API Reference
-
-Interactive Swagger docs at **http://localhost:8000/docs**
-
-| Method | Endpoint | Description |
+| Variable | Required | Purpose |
 |---|---|---|
-| GET | `/health` | System health check + active sentiment engine |
-| GET | `/api/themes/` | All themes with HOT/COOL/NEUTRAL status |
-| GET | `/api/themes/{name}/timeline` | 14-day daily article counts + sentiment |
-| GET | `/api/themes/{name}/trend-debug` | Full Bollinger Band calculation breakdown |
-| GET | `/api/articles/?theme=X&limit=200` | Filtered article feed sorted by credibility |
-| POST | `/api/risks/{id}/generate` | Generate AI risk implications via Groq |
-| POST | `/api/news/ingest` | Trigger live 7-source ingestion |
-| POST | `/api/news/rescore` | Re-classify + re-score all existing articles with FinBERT |
-| POST | `/api/chat` | RAG Deep Dive AI — answer grounded in theme articles |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Yes | Database credentials |
+| `GROQ_API_KEY` | Yes | AI chat + risk generation ([console.groq.com](https://console.groq.com)) |
+| `HUGGINGFACE_API_KEY` | Recommended | FinBERT sentiment; falls back to keyword scorer if unset |
+| `NEWS_API_KEY` | Recommended | Largest article source; RSS still works without it |
+| `FINNHUB_TOKEN` | Optional | Live market ticks ([finnhub.io](https://finnhub.io)) |
+| `YOUTUBE_API_KEY` | Optional | Video source |
+| `ADMIN_API_KEY` | Production | Protects destructive endpoints via `X-Admin-Key` header |
+| `CORS_ORIGINS` | Production | Comma-separated allowed browser origins |
 
 ---
 
-## 🛠️ Troubleshooting
+## API
 
-**Frontend not loading** — check Docker Desktop, all 4 containers should show green. Run `docker compose logs frontend --tail=50` to debug.
-
-**Articles not saving after ingest** — run the database migration in step 4 above.
-
-**Sentiment showing Neutral for everything** — run `curl -X POST http://localhost:8000/api/news/rescore` to re-score all articles with FinBERT.
-
-**`git push` rejected** — run:
-```bash
-git stash
-git pull origin main --rebase
-git stash pop
-git push origin main
 ```
+GET  /health                             Service + database status
+GET  /api/themes                         Themes ranked by trend score (z-score)
+GET  /api/themes/{name}/timeline         Daily article count + sentiment
+GET  /api/articles/?theme=&limit=&days=  Article feed
+POST /api/chat                           RAG chat, grounded in ingested articles
+POST /api/risks/{theme_id}/generate      AI risk implications with citations
+POST /api/news/ingest                    Trigger ingestion (admin-protected)
 
-**Docker build fails on torch** — ensure `torch` is NOT in `requirements.txt`. It is installed separately in the Dockerfile via the PyTorch CPU index URL.
+GET  /api/market/symbols                 Tracked symbols
+GET  /api/market/ticks/{symbol}/latest   Latest quote
+GET  /api/market/ticks/{symbol}?limit=   Recent history
+```
 
 ---
 
-## 🛑 Stopping
+## Tests
 
 ```bash
-docker compose down          # stop containers, preserve data
-docker compose down -v       # stop + wipe database
+cd backend
+pip install -r requirements-dev.txt
+pytest tests/ -v
 ```
 
-## Daily Usage (after first setup)
+49 tests covering the Groq chat endpoint (compliance gate, RAG context, prompt contract, failure handling) and the admin guard. No network or database required — see [backend/tests/TESTING.md](backend/tests/TESTING.md).
 
-```bash
-docker compose up -d         # start in background
-# visit http://localhost:3000
-docker compose down          # stop when done
+---
+
+## How it works
+
+**FinBERT sentiment** — ProsusAI/finbert, a BERT model fine-tuned on financial news. Score = P(positive) − P(negative), bounded −1 to +1. Batched at 64 headlines per call. Falls back to a weighted keyword scorer if the API is unavailable.
+
+**Bollinger-band theme detection** — 14-day exponentially-weighted moving average of article volume per theme. A theme is HOT when today's volume breaks one standard deviation above its own baseline, so niche themes aren't penalised against busy ones.
+
+**Grounded RAG** — chat answers are constrained to ingested articles and cite their sources. A deterministic keyword gate blocks investment-advice questions before the model sees them, and a post-generation scrubber removes any price targets that slip through.
+
+**Deduplication** — exact URL match, exact title match, then Levenshtein similarity at 85% to catch near-duplicate headlines across sources.
+
+---
+
+## Project structure
+
 ```
+backend/          FastAPI service
+  app/
+    routers/      API endpoints (news, themes, articles, risks, chat)
+    sentiment_engine.py    FinBERT scoring, 3-tier fallback
+    trend_engine.py        Bollinger-band anomaly detection
+  tests/          49 hermetic unit tests
+market-service/   Kotlin/Spring Boot market-data poller
+frontend/         Next.js dashboard
+db/init.sql       Schema + indexes
+```
+
+---
+
+## Regulatory note
+
+MacroSight is an **information and research platform**. It does not provide financial advice, personalised recommendations or suitability assessments, and is not a licensed financial adviser under the MAS Financial Advisers Act.

@@ -20,3 +20,15 @@ market-service/.gradle/
 .vscode/
 *.iml
 Thumbs.db
+.Rhistory
+
+# ── Business & investor materials — NEVER commit (this repo is public) ────────
+*.pptx
+*.pdf
+*.html
+pitch deck/
+sean seah/
+PITCH SCRIPT*
+PILOT AGREEMENT*
+SWISS-ASIA*
+*RESPONSE BRIEF*
