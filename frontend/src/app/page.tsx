@@ -20,49 +20,16 @@ const STATUS: Record<string, { label: string; color: string; bg: string; Icon: a
 const SEV_COLOR: Record<string, string> = { high: '#ef4444', medium: '#f59e0b', low: '#10b981' }
 const ASSET_ICON: Record<string, string> = { equities: '📈', fx: '💱', rates: '📊', credit: '🏦', general: '🌐' }
 
-const THEME_CORRELATIONS: Record<string, {theme: string; correlation: number; reason: string}[]> = {
-  'European Energy Crisis': [
-    { theme: 'US Inflation',            correlation: +0.7, reason: 'Energy prices feed global CPI' },
-    { theme: 'EM Currency Pressure',    correlation: +0.6, reason: 'Dollar strengthens on Europe stress' },
-    { theme: 'Federal Reserve Policy',  correlation: +0.5, reason: 'Global inflation pressures Fed' },
-  ],
-  'US Inflation': [
-    { theme: 'Federal Reserve Policy',  correlation: +0.9, reason: 'Inflation drives Fed decisions' },
-    { theme: 'EM Currency Pressure',    correlation: +0.6, reason: 'High US rates strengthen dollar' },
-    { theme: 'European Energy Crisis',  correlation: +0.7, reason: 'Energy prices feed global CPI' },
-  ],
-  'Federal Reserve Policy': [
-    { theme: 'US Inflation',            correlation: +0.9, reason: 'Inflation drives Fed decisions' },
-    { theme: 'EM Currency Pressure',    correlation: +0.7, reason: 'Rate hikes pressure EM currencies' },
-    { theme: 'China Economic Slowdown', correlation: -0.4, reason: 'China eases as US tightens' },
-  ],
-  'China Economic Slowdown': [
-    { theme: 'EM Currency Pressure',    correlation: +0.6, reason: 'China slowdown hits EM exports' },
-    { theme: 'Federal Reserve Policy',  correlation: -0.4, reason: 'China eases as US tightens' },
-    { theme: 'European Energy Crisis',  correlation: -0.3, reason: 'China slowdown reduces energy demand' },
-  ],
-  'EM Currency Pressure': [
-    { theme: 'Federal Reserve Policy',      correlation: +0.7, reason: 'Rate hikes strengthen dollar' },
-    { theme: 'China Economic Slowdown',     correlation: +0.6, reason: 'China slowdown hits EM exports' },
-    { theme: 'US Inflation',               correlation: +0.6, reason: 'High US rates strengthen dollar' },
-  ],
-  'Blockchain & Digital Assets': [
-    { theme: 'Federal Reserve Policy',      correlation: -0.6, reason: 'Rate cuts drive crypto risk-on rally' },
-    { theme: 'US Inflation',               correlation: +0.5, reason: 'Bitcoin marketed as inflation hedge' },
-    { theme: 'EM Currency Pressure',        correlation: +0.6, reason: 'EM currency stress drives crypto adoption' },
-    { theme: 'China Economic Slowdown',     correlation: -0.4, reason: 'China crypto bans suppress global market' },
-  ],
-}
+// Theme keywords and correlations are served by the backend
+// (GET /api/themes/config and /api/themes/correlations) so the UI can never
+// drift out of sync with the classifier in app/theme_config.py.
+type ThemeConfig = { name: string; label: string; keywords: string[] }
+type Correlation = { theme_a: string; theme_b: string; correlation: number; sample_days: number }
 
-const THEME_KEYWORDS: Record<string, string[]> = {
-  'US Inflation':              ['inflation', 'cpi', 'pce', 'consumer price', 'price index', 'cost of living', 'core inflation'],
-  'Federal Reserve Policy':    ['federal reserve', 'fed', 'powell', 'rate hike', 'interest rate', 'fomc', 'monetary policy', 'rate cut', 'basis points'],
-  'China Economic Slowdown':   ['china', 'chinese economy', 'yuan', 'renminbi', 'beijing', 'factory output', 'caixin'],
-  'European Energy Crisis':    ['europe energy', 'natural gas', 'lng', 'ecb', 'eurozone', 'lagarde', 'energy crisis', 'gas price'],
-  'EM Currency Pressure':      ['emerging market', 'em currency', 'capital outflow', 'dollar strength', 'usd', 'em bonds', 'fx reserves'],
-  'Blockchain & Digital Assets': ['bitcoin', 'crypto', 'cryptocurrency', 'ethereum', 'blockchain', 'digital assets', 'btc', 'defi', 'stablecoin', 'cbdc', 'bitcoin etf', 'crypto regulation'],
-}
-const ALL_KEYWORDS = Object.entries(THEME_KEYWORDS).flatMap(([theme, words]) => words.map(word => ({ word, theme })))
+const SHORT_LABEL = (n: string) =>
+  n.replace(' Policy', '').replace(' Crisis', '').replace(' Pressure', '')
+   .replace(' Slowdown', '').replace(' Yield Curve Control & BoJ', '')
+   .replace(' Capital Flows', '').replace(' & Digital Assets', '')
 
 const SOURCE_BADGE: Record<string, { label: string; color: string; icon: string }> = {
   centralbank: { label: 'Central Bank', color: '#f59e0b', icon: '🏛️' },
@@ -93,12 +60,13 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
   )
 }
 
-function SmartSearch({ value, onChange, onThemeSwitch }: { value: string; onChange: (v: string) => void; onThemeSwitch: (theme: string) => void }) {
+function SmartSearch({ value, onChange, onThemeSwitch, themeConfig }: { value: string; onChange: (v: string) => void; onThemeSwitch: (theme: string) => void; themeConfig: ThemeConfig[] }) {
+  const allKeywords = themeConfig.flatMap(t => t.keywords.map(word => ({ word, theme: t.name })))
   const [focused, setFocused] = useState(false)
   const [activeIdx, setActiveIdx] = useState(-1)
   const ref = useRef<HTMLInputElement>(null)
 
-  const suggestions = value.length >= 2 ? ALL_KEYWORDS.filter(k => k.word.includes(value.toLowerCase())).slice(0, 6) : []
+  const suggestions = value.length >= 2 ? allKeywords.filter(k => k.word.includes(value.toLowerCase())).slice(0, 6) : []
   const showDrop = focused && (suggestions.length > 0 || !value || (value.length >= 2 && suggestions.length === 0))
 
   const handleKey = (e: React.KeyboardEvent) => {
@@ -123,10 +91,10 @@ function SmartSearch({ value, onChange, onThemeSwitch }: { value: string; onChan
             <div key={i} onMouseDown={() => { onChange(s.word); onThemeSwitch(s.theme); setFocused(false) }}
               style={{ padding: '0.5rem 0.875rem', cursor: 'pointer', background: i === activeIdx ? '#1e293b' : 'transparent', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.82rem', color: '#e2e8f0' }}>{s.word}</span>
-              <span style={{ fontSize: '0.65rem', color: '#475569', background: '#1e293b', padding: '0.1rem 0.4rem', borderRadius: '999px' }}>{s.theme.replace(' Policy','').replace(' Crisis','')}</span>
+              <span style={{ fontSize: '0.65rem', color: '#475569', background: '#1e293b', padding: '0.1rem 0.4rem', borderRadius: '999px' }}>{SHORT_LABEL(s.theme)}</span>
             </div>
           ))}
-          {!value && Object.entries(THEME_KEYWORDS).map(([theme, words]) => (
+          {!value && themeConfig.map(({ name: theme, keywords: words }) => (
             <div key={theme} style={{ padding: '0.5rem 0.75rem', borderBottom: '1px solid #1e293b' }}>
               <div style={{ fontSize: '0.65rem', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>{theme}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
@@ -769,6 +737,8 @@ function CorrelationNetwork({ themes, allTimelines, articles, onThemeClick }: {
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const [themes, setThemes]               = useState<Theme[]>([])
+  const [themeConfig, setThemeConfig]     = useState<ThemeConfig[]>([])
+  const [correlations, setCorrelations]   = useState<Correlation[]>([])
   const [articles, setArticles]           = useState<Article[]>([])
   const [risks, setRisks]                 = useState<Risk[]>([])
   const [sparklines, setSparklines]       = useState<Record<string, number[]>>({})
@@ -859,14 +829,18 @@ export default function Dashboard() {
   const fetchAll = useCallback(async () => {
     setLoading(true)
     try {
-      const [t, a, r] = await Promise.all([
+      const [t, a, r, cfg, corr] = await Promise.all([
         fetch(API + '/api/themes/').then(r => r.json()).catch(() => []),
         fetch(API + '/api/articles/?limit=500').then(r => r.json()).catch(() => ({ articles: [] })),
         fetch(API + '/api/risks/').then(r => r.json()).catch(() => []),
+        fetch(API + '/api/themes/config').then(r => r.json()).catch(() => ({ themes: [] })),
+        fetch(API + '/api/themes/correlations').then(r => r.json()).catch(() => ({ correlations: [] })),
       ])
       setThemes(t)
       setArticles(a.articles || [])
       setRisks(r)
+      setThemeConfig(cfg.themes || [])
+      setCorrelations(corr.correlations || [])
       if (t.length > 0) {
         setSelectedTheme((prev: Theme | null) => prev ? t.find((x: Theme) => x.id === prev.id) || t[0] : t[0])
         fetchSparklines(t)
@@ -941,7 +915,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (!search || search.length < 3) return
     const sl = search.toLowerCase()
-    for (const [themeName, keywords] of Object.entries(THEME_KEYWORDS)) {
+    for (const { name: themeName, keywords } of themeConfig) {
       if (keywords.some(k => k.includes(sl) || sl.includes(k))) {
         const match = themes.find(t => t.name === themeName)
         if (match && match.id !== selectedTheme?.id) setSelectedTheme(match)
@@ -1095,7 +1069,7 @@ export default function Dashboard() {
             </h1>
             <p style={{ fontSize: '0.72rem', color: '#64748b', margin: '0.15rem 0 0', fontStyle: 'italic', letterSpacing: '0.01em' }}>Know what moves markets before they move.</p>
           </div>
-          <SmartSearch value={search} onChange={v => setSearch(v)} onThemeSwitch={name => { const t = themes.find(th => th.name === name); if (t) setSelectedTheme(t) }} />
+          <SmartSearch value={search} onChange={v => setSearch(v)} onThemeSwitch={name => { const t = themes.find(th => th.name === name); if (t) setSelectedTheme(t) }} themeConfig={themeConfig} />
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.75rem' }}>
             {sentimentEngine && (
               <span style={{ fontSize: '0.65rem', padding: '0.15rem 0.6rem', borderRadius: '999px', background: sentimentEngine.includes('FinBERT') ? '#7c3aed22' : '#1e293b', border: '1px solid ' + (sentimentEngine.includes('FinBERT') ? '#7c3aed' : '#334155'), color: sentimentEngine.includes('FinBERT') ? '#a78bfa' : '#475569' }} title={sentimentEngine}>
@@ -1181,10 +1155,24 @@ export default function Dashboard() {
                       <span style={{ fontSize: '0.68rem', color: '#475569' }}>{filtered.length} articles analysed</span>
                     </div>
 
-                    {/* Correlated themes row */}
+                    {/* Correlated themes row — computed from live sentiment data */}
                     {(() => {
-                      const corrs = THEME_CORRELATIONS[selectedTheme?.name || ''] || []
-                      if (!corrs.length) return null
+                      const name = selectedTheme?.name || ''
+                      const corrs = correlations
+                        .filter(c => c.theme_a === name || c.theme_b === name)
+                        .map(c => ({
+                          theme: c.theme_a === name ? c.theme_b : c.theme_a,
+                          correlation: c.correlation,
+                          sample_days: c.sample_days,
+                        }))
+                        .slice(0, 4)
+                      if (!corrs.length) {
+                        return (
+                          <div style={{ fontSize: '0.65rem', color: '#475569', marginBottom: '0.5rem' }}>
+                            🔗 Correlations: insufficient history — needs 7+ overlapping days of data per theme pair
+                          </div>
+                        )
+                      }
                       return (
                         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.5rem' }}>
                           <span style={{ fontSize: '0.65rem', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em', flexShrink: 0 }}>🔗 Correlated:</span>
@@ -1192,10 +1180,11 @@ export default function Dashboard() {
                             const isPos = c.correlation > 0
                             const col = isPos ? '#f59e0b' : '#3b82f6'
                             return (
-                              <button key={c.theme} onClick={() => { const t = themes.find(th => th.name === c.theme); if (t) setSelectedTheme(t) }} title={c.reason}
+                              <button key={c.theme} onClick={() => { const t = themes.find(th => th.name === c.theme); if (t) setSelectedTheme(t) }}
+                                title={`Pearson r = ${c.correlation.toFixed(3)} on daily mean sentiment, ${c.sample_days} overlapping days`}
                                 style={{ fontSize: '0.68rem', padding: '0.15rem 0.5rem', borderRadius: '999px', background: col + '15', color: col, border: '1px solid ' + col + '44', cursor: 'pointer', fontFamily: 'inherit' }}>
-                                {c.theme.replace(' Policy','').replace(' Crisis','').replace(' Pressure','').replace(' Slowdown','')}
-                                <span style={{ fontWeight: 700, marginLeft: '0.25rem' }}>{isPos ? '+' : ''}{c.correlation.toFixed(1)}</span>
+                                {SHORT_LABEL(c.theme)}
+                                <span style={{ fontWeight: 700, marginLeft: '0.25rem' }}>{isPos ? '+' : ''}{c.correlation.toFixed(2)}</span>
                               </button>
                             )
                           })}
@@ -1270,7 +1259,7 @@ export default function Dashboard() {
                         <div>
                           <p style={{ color: '#64748b', margin: '0 0 1rem', fontSize: '0.9rem' }}>No articles matching <strong style={{ color: '#f59e0b' }}>"{search}"</strong></p>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', justifyContent: 'center' }}>
-                            {(THEME_KEYWORDS[selectedTheme?.name || ''] || Object.values(THEME_KEYWORDS).flat()).slice(0, 8).map(w => (
+                            {((themeConfig.find(t => t.name === selectedTheme?.name)?.keywords) || themeConfig.flatMap(t => t.keywords)).slice(0, 8).map(w => (
                               <button key={w} onClick={() => setSearch(w)} style={{ padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.78rem', background: '#1e293b', border: '1px solid #7c3aed44', color: '#a78bfa', cursor: 'pointer', fontFamily: 'inherit' }}>{w}</button>
                             ))}
                           </div>

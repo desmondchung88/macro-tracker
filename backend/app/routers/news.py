@@ -7,86 +7,15 @@ from sqlalchemy.orm import Session
 from app.database import get_db, SessionLocal
 from app.models import Article, Theme
 from app.security import require_admin_key
+from app.theme_config import (
+    MACRO_QUERIES, BACKFILL_QUERIES, THEME_KEYWORDS, THEME_MIN_SCORES,
+    THEME_GEO_REQUIRED, THEME_MACRO_INDICATORS, EXEMPT_FROM_TITLE_CHECK,
+)
 
 router = APIRouter()
 
 # ── NewsAPI queries ────────────────────────────────────────────────────────────
-MACRO_QUERIES = [
-    # US Inflation
-    "inflation CPI consumer price index",
-    "core PCE price index federal reserve",
-    "US inflation data economic",
-    "tariffs inflation retail prices consumers",
-    "producer price index PPI wholesale",
-    "wage inflation labor market costs",
-    # Federal Reserve Policy
-    "Federal Reserve interest rates Powell",
-    "FOMC meeting monetary policy decision",
-    "fed rate hike cut basis points",
-    "Fed rate cut 2025 2026 expectations",
-    "Powell testimony Congress economy",
-    "quantitative tightening balance sheet fed",
-
-    # US Tariffs & Trade War
-    "Trump tariffs trade war 2026",
-    "US China trade tariffs escalation",
-    "import tariffs inflation economy",
-    "trade war supply chain impact",
-    "reciprocal tariffs US trade policy",
-    "tariffs manufacturing exports jobs",
-    "US trade deficit tariffs",
-    "China retaliation tariffs exports",
-    "steel aluminum auto tariffs",
-    "trade war global economy recession",
-    "export controls semiconductors China",
-    "tariffs consumer prices inflation",
-    "US China trade export controls",
-    "tariffs protectionism USTR",
-    "supply chain decoupling de-risking",
-    # Japan BoJ Policy
-    "Bank of Japan rate hike policy",
-    "yen carry trade unwind 2026",
-    "Japan yield curve control BoJ",
-    "Japanese yen dollar exchange rate",
-    "BoJ monetary policy normalisation",
-    "Japan inflation wages Ueda",
-    "JGB yield bond market Japan",
-    "yen strengthens weakens dollar",
-    "Japan economy GDP growth",
-    "Bank of Japan Ueda policy",
-    "JGB yield negative interest rates",
-    "yen intervention FX BOJ",
-    # Southeast Asia Capital Flows
-    "Vietnam manufacturing investment economy",
-    "Indonesia economy investment growth",
-    "India manufacturing China alternative",
-    "ASEAN investment capital flows",
-    "Southeast Asia supply chain relocation",
-    "China plus one strategy Asia",
-    "Singapore economy investment hub",
-    "Malaysia Thailand Philippines economy",
-    "ASEAN foreign direct investment",
-    "emerging Asia capital outflows",
-    "Southeast Asia foreign funds equities",
-    # Cross-theme macro
-    "oil price shock global economy",
-    "global recession risk 2026",
-    "central bank policy rates global",
-    "geopolitical risk markets economy",
-    # Blockchain & Digital Assets — expanded queries
-    "bitcoin price market 2026",
-    "bitcoin rally crash selloff",
-    "crypto regulation SEC CFTC policy",
-    "bitcoin ETF institutional adoption blackrock",
-    "cryptocurrency market digital assets",
-    "stablecoin CBDC digital currency regulation",
-    "bitcoin halving mining market",
-    "ethereum crypto defi market",
-    "crypto market risk sentiment",
-    "bitcoin inflation hedge dollar",
-    "crypto exchange coinbase binance market",
-    "bitcoin strategic reserve policy",
-]
+# MACRO_QUERIES now lives in app/theme_config.py — the single source of truth
 
 # ── General financial RSS feeds ───────────────────────────────────────────────
 RSS_FEEDS = [
@@ -171,283 +100,10 @@ YOUTUBE_CHANNELS = [
 ]
 
 # ── Theme classifier ──────────────────────────────────────────────────────────
-THEME_KEYWORDS = {
-    "US Inflation": [
-        # Core inflation measures
-        "inflation", "cpi", "pce", "consumer price", "price index",
-        "core inflation", "headline inflation", "inflation rate",
-        "cost of living", "purchasing power", "real wages",
-        # Price movements
-        "prices rose", "prices fell", "prices surge", "prices soar",
-        "price pressures", "price stability", "price shock",
-        "producer price", "ppi", "import prices", "export prices",
-        # Wage & labour inflation
-        "wage growth", "wage inflation", "labour costs", "labor costs",
-        "wage spiral", "unit labour cost",
-        # Supply side inflation
-        "supply shock", "bottleneck",
-        "energy prices", "food prices", "commodity prices",
-        "oil prices", "gas prices", "fuel costs",
-        # Oil shock / war economic impact on consumers
-        "oil shock", "gas budget", "draining your wallet",
-        "hitting your wallet", "price at the pump", "gasoline prices",
-        "oil price spike", "energy costs rise",
-        # Deflation signals
-        "deflation", "disinflation", "falling prices", "price decline",
-        # Fed inflation targets
-        "2% target", "inflation target", "price stability mandate",
-        "above target", "below target", "transitory inflation",
-        "oil volatility", "oil prices rise", "oil prices fall", "crude oil",
-    ],
-    "Federal Reserve Policy": [
-        # Key people & institutions
-        "federal reserve", "fed ", "powell", "jerome powell",
-        "fomc", "federal open market", "federal open market committee",
-        "yellen", "waller", "jefferson", "fed governor", "fed chair",
-        # Rate actions
-        "rate hike", "rate cut", "rate decision", "interest rate",
-        "basis points", "bps", "rate pause", "rate hold",
-        "tightening cycle", "easing cycle", "rate path",
-        "terminal rate", "neutral rate", "fed funds rate",
-        # Policy tools
-        "monetary policy", "quantitative tightening", "qt",
-        "quantitative easing", "qe", "balance sheet",
-        "forward guidance", "dot plot", "fed minutes",
-        "open market operations", "discount rate",
-        # Market expectations
-        "rate expectations", "pivot", "soft landing", "hard landing",
-        "higher for longer", "no cuts", "rate cuts 2026",
-        # Global central bank (ECB/BoE/SNB cover global rate cycle)
-        "ecb", "lagarde", "european central bank", "bank of england",
-        "monetary policy statement", "governing council",
-        "central bank rate", "central bank decision",
-        "swiss national bank", "snb rate",
-        "rate decision", "rate meeting",
-        # Economic context
-        "us economy", "american economy", "wall street",
-        "unemployment mandate", "dual mandate", "full employment",
-        "beige book", "feds paper", "monetary policy exposure",
-        "manufacturing pmi", "flash pmi", "services pmi", "composite pmi",
-    ],
-    "US Tariffs & Trade War": [
-        "tariff", "tariffs", "trade war", "protectionism",
-        "export control", "export controls",
-        "trade deficit", "wto dispute", "section 301",
-        "trade sanction", "trade sanctions",
-        "decoupling", "de-risking", "reshoring",
-        "friendshoring", "nearshoring", "ustr",
-        "import duty", "trade barrier", "trade restriction",
-        "chip ban", "semiconductor ban",
-        "retaliatory tariff", "reciprocal tariff",
-        "trade conflict", "trade dispute",
-        "us china trade", "china tariffs",
-        "trump tariff", "trump trade", "trade policy",
-        "tariff escalation", "section 232",
-        "supply chain disruption", "supply chain shift",
-        "steel tariff", "aluminum tariff", "auto tariff",
-        "manufacturing reshoring",
-        # Au Myat additions — levies, duties, friction language
-        "levy", "levies", "trade levy", "trade levies",
-        "customs tariff", "border tax", "import tax",
-        "trade friction", "trade pressure", "trade retaliation",
-        "trade escalation", "tariff war", "tariff hike",
-        "tariff pause", "tariff exemption", "tariff truce",
-        "trade ceasefire", "trade deal", "trade agreement",
-        "trade representative", "trade ambassador",
-        "market access", "trade imbalance",
-        "trade weaponization", "economic coercion",
-        "fentanyl tariff", "fentanyl levy",
-        "eu tariffs", "europe tariffs", "canada tariffs",
-        "mexico tariffs", "steel levy", "aluminum levy",
-        "vehicle tariff", "ev tariff",
-        "chips act", "export restriction", "entity list",
-        "huawei ban", "tiktok ban",
-        "made in america", "buy american",
-        "onshoring", "domestic manufacturing push",
-        # Trade route / oil
-        "strait of hormuz", "hormuz", "oil blockade",
-        "trade route", "shipping disruption", "tanker",
-        "oil supply", "energy supply disruption",
-        "board of trade", "trade ties", "trade relations", "trade talks",
-    ],
-    "Blockchain & Digital Assets": [
-        # Core identifiers
-        "bitcoin", "btc", "ethereum", "eth", "crypto", "cryptocurrency",
-        "cryptocurrencies", "blockchain", "digital asset", "digital assets",
-        "digital currency", "virtual currency",
-        # Specific coins/tokens
-        "solana", "sol", "ripple", "xrp", "cardano", "ada",
-        "polygon", "matic", "chainlink", "link", "avalanche",
-        "altcoin", "altcoins", "token", "coin",
-        # ETF & institutional
-        "bitcoin etf", "crypto etf", "spot bitcoin etf",
-        "grayscale", "blackrock bitcoin", "fidelity bitcoin",
-        "institutional crypto", "crypto adoption", "bitcoin adoption",
-        # Regulation
-        "crypto regulation", "crypto regulatory", "sec crypto", "cftc crypto",
-        "crypto collateral", "crypto as collateral",
-        "crypto ban", "crypto crackdown", "sec enforcement",
-        "bitcoin legal tender", "crypto tax", "crypto compliance",
-        "crypto framework", "tokenized securities",
-        "digital euro", "digital dollar", "digital renminbi",
-        # Stablecoin & cbdc
-        "stablecoin", "stablecoins", "usdt", "usdc", "tether",
-        "cbdc", "central bank digital currency",
-        # DeFi & Web3
-        "defi", "decentralized finance", "web3",
-        "crypto lending", "crypto staking", "yield farming",
-        "onchain", "on-chain", "smart contract",
-        # Market action
-        "bitcoin price", "crypto price", "bitcoin rally", "crypto rally",
-        "bitcoin crash", "crypto crash", "bitcoin halving", "halving",
-        "bitcoin dominance", "crypto selloff", "crypto winter",
-        "crypto market", "prediction market",
-        # Mining
-        "bitcoin mining", "crypto mining", "hash rate", "cloud mining",
-        # Companies/exchanges
-        "coinbase", "binance", "kraken", "gemini", "coindesk",
-        "cointelegraph", "microstrategy", "bitmine",
-        "crypto exchange", "crypto platform",
-        # General financial crypto
-        "bitcoin treasury", "corporate bitcoin", "bitcoin reserve",
-        "strategic bitcoin", "kalshi", "hyperliquid",
-    ],
-    "Japan Yield Curve Control & BoJ Policy": [
-        # Core identifiers
-        "bank of japan", "boj", "ueda", "kazuo ueda",
-        "yen", "jpy", "nikkei", "topix", "jgb",
-        # Current policy cycle
-        "yield curve control", "ycc",
-        "boj rate", "boj hike", "boj policy", "boj meeting",
-        "boj rate decision", "boj holds", "boj raises", "boj cuts",
-        "boj governor", "boj statement",
-        "negative interest rate", "nirp",
-        "japan interest rate", "japanese rates",
-        "boj exit", "policy normalisation",
-        "japan normalisation", "japan rate normalisation",
-        "japan rate rise", "japan rate increase",
-        "ultra-loose policy", "negative rate exit",
-        # JGB market
-        "japanese government bond", "jgb yield", "japan bond",
-        "jgb sell", "jgb buy", "japan bond yield",
-        "10-year jgb", "30-year jgb", "jgb auction",
-        "japan yield", "bond yield japan",
-        # Carry trade — very active in 2026
-        "yen carry trade", "carry trade unwind", "carry trade",
-        "yen carry", "carry trade unwinding",
-        "short yen trade", "yen volatility",
-        "yen safe haven", "risk-off yen",
-        "short yen", "yen strengthens", "yen weakens",
-        "yen rally", "yen depreciation", "yen appreciation",
-        "dollar yen", "usd jpy", "usdjpy",
-        "yen intervention", "japan intervenes",
-        "140 yen", "150 yen", "145 yen",
-        # Japan macro
-        "japan inflation", "japan gdp", "japan economy",
-        "japan wages", "japan wage growth", "japan real wages",
-        "japan core inflation", "japan cpi data",
-        "spring wage talks", "shunto", "shunto wage",
-        "japan gdp data", "japan growth data",
-        "japan pmi", "japan tankan",
-        "japan household spending", "japan retail sales",
-        "japan cpi", "japanese stocks", "japanese investors",
-        # Global spillover
-        "japan repatriation", "japan repatriation flows",
-        "japan selling treasuries", "japanese life insurers",
-        "carry trade global", "yen unwinding markets",
-    ],
-    "Southeast Asia Capital Flows": [
-        # Core ASEAN
-        "vietnam", "indonesia", "asean",
-        "jakarta", "hanoi",
-        "asean markets", "asean stocks", "asean bonds",
-        "sea markets", "southeast asian markets",
-        "emerging asia", "asia ex-japan", "asia pacific markets",
-        # India — huge FDI story right now
-        "india fdi", "india foreign investment",
-        "india capex", "india infrastructure investment",
-        "india supply chain", "india manufacturing boom",
-        "china plus one india", "apple india", "samsung india",
-        "india stock market", "sensex", "nifty",
-        "rbi", "reserve bank of india", "india rates",
-        "india rupee", "rupee", "inr",
-        "india manufacturing", "india investment",
-        "india gdp", "india economy", "india growth",
-        "china plus one", "make in india",
-        # Vietnam
-        "vietnam fdi", "vietnam factory", "vietnam exports",
-        "vietnam manufacturing", "vietnam economy",
-        "dong currency", "vietnam dong",
-        # Indonesia
-        "indonesia fdi", "indonesia investment",
-        "bank indonesia", "bi rate",
-        "indonesia rupiah", "rupiah",
-        "indonesia nickel", "indonesia commodity",
-        # Malaysia
-        "bank negara", "bnm rate", "malaysia ringgit",
-        "klci", "malaysia investment",
-        "malaysia economy", "ringgit",
-        # Thailand & Philippines
-        "thailand economy", "thailand investment", "baht",
-        "philippines economy", "philippines investment",
-        # Singapore
-        "mas rate", "mas monetary", "singapore dollar",
-        "sgd", "singapore gdp", "singapore inflation",
-        "singapore manufacturing", "singapore trade",
-        "singapore economy", "singapore growth",
-        # Regional flow language
-        "fund flows asia", "foreign buying asia",
-        "outflows asia", "inflows asia",
-        "asia etf", "asia fund",
-        "regional currency", "asian currency basket",
-        "dollar strength asia", "asia fx",
-        "china alternatives", "diversify away china",
-        "de-risking asia", "nearshoring asia",
-        "asean investment", "asean economy", "asean gdp",
-        "capital flows asia", "foreign investment asia",
-        "fdi asean", "asia fdi",
-        "supply chain relocation", "manufacturing shift asia",
-        "southeast asia investment", "sea investment",
-    ]
-}
+# THEME_KEYWORDS now lives in app/theme_config.py — the single source of truth
 
 # Geographic required terms per theme — article MUST contain at least one
-THEME_GEO_REQUIRED = {
-
-    "Federal Reserve Policy": [
-        "federal reserve", "fed ", "powell", "fomc", "fed funds",
-        "wall street", "us economy", "u.s.", "american economy",
-        "ecb", "lagarde", "bank of england", "governing council",
-        "swiss national bank", "monetary policy",
-        "central bank", "interest rate",
-        "federal", "pmi", "manufacturing pmi", "flash pmi",
-        "germany", "eurozone", "euro area",
-    ],
-    "Japan Yield Curve Control & BoJ Policy": [
-        "japan", "japanese", "boj", "bank of japan",
-        "yen", "jpy", "nikkei", "tokyo", "ueda", "jgb",
-    ],
-    "Southeast Asia Capital Flows": [
-        "southeast asia", "asean", "singapore", "malaysia",
-        "indonesia", "thailand", "vietnam", "philippines",
-        "bank indonesia", "bsp", "bank negara",
-        "monetary authority of singapore", "mas",
-        "baht", "rupiah", "ringgit", "peso",
-        "jakarta", "hanoi", "manila", "kuala lumpur", "bangkok",
-        "india", "rbi", "rupee", "sensex", "nifty",
-        "mas rate", "sgd", "dong",
-        "asia ex-japan", "emerging asia",
-        "inr", "reserve bank of india",
-    ],
-    "US Tariffs & Trade War": [
-        "tariff", "tariffs", "trade war", "us trade",
-        "trump trade", "import duty", "export control",
-        "wto", "trade policy", "ustr", "decoupling",
-        "de-risking", "chip ban", "section 301",
-        "hormuz", "strait of hormuz", "oil blockade",
-        "oil supply", "shipping disruption",
-    ],
-}
+# THEME_GEO_REQUIRED now lives in app/theme_config.py — the single source of truth
 
 # Lifestyle / off-topic publication signals — reject these regardless of keywords
 LIFESTYLE_BLOCKLIST = [
@@ -761,14 +417,7 @@ NON_MACRO_BLOCKLIST = [
 
 # Require these minimum scores per theme to avoid weak matches
 # Title match = 3pts, body match = 1pt — score of 3 means at least 1 title keyword hit
-THEME_MIN_SCORES = {
-    "Federal Reserve Policy":                 3,
-    "US Inflation":                           3,
-    "Blockchain & Digital Assets":            3,
-    "US Tariffs & Trade War":                 1,
-    "Japan Yield Curve Control & BoJ Policy": 1,
-    "Southeast Asia Capital Flows":           1,
-}
+# THEME_MIN_SCORES now lives in app/theme_config.py — the single source of truth
 
 def classify_theme(title: str, content: str) -> str:
     title_lower = title.lower()
@@ -797,15 +446,6 @@ def classify_theme(title: str, content: str) -> str:
             if kw in text:
                 scores[theme] += 3 if kw in title_lower else 1
 
-    # New themes exempt from title keyword requirement (long/niche keywords)
-    EXEMPT_FROM_TITLE_CHECK = {
-        "US Tariffs & Trade War",
-        "Japan Yield Curve Control & BoJ Policy",
-        "Southeast Asia Capital Flows",
-        "Blockchain & Digital Assets",  # btc/eth are 3 chars, below len>=4 threshold
-        "Federal Reserve Policy",        # ecb/fed are 3 chars, below len>=4 threshold
-    }
-
     # Try themes in score order — if top theme fails geo/quality, try next
     sorted_themes = sorted(scores.items(), key=lambda x: x[1], reverse=True)
 
@@ -827,43 +467,10 @@ def classify_theme(title: str, content: str) -> str:
             if not any(g in text for g in geo_terms):
                 continue  # try next theme
 
-        # Theme-specific quality gates
-        if best == "Japan Yield Curve Control & BoJ Policy":
-            japan_macro_indicators = [
-                "boj", "bank of japan", "yen", "jpy", "yield curve", "ycc",
-                "rate", "hike", "policy", "inflation", "gdp", "economy",
-                "carry trade", "jgb", "nikkei", "ueda", "monetary",
-            ]
-            if not any(ind in text for ind in japan_macro_indicators):
-                continue  # try next theme
-
-        elif best == "Southeast Asia Capital Flows":
-            sea_macro_indicators = [
-                "investment", "economy", "gdp", "growth", "manufacturing",
-                "capital", "fdi", "supply chain", "trade", "export",
-                "currency", "inflation", "central bank", "rate",
-            ]
-            if not any(ind in text for ind in sea_macro_indicators):
-                continue  # try next theme
-
-        elif best == "Blockchain & Digital Assets":
-            # Very permissive — if it mentions crypto/bitcoin/blockchain, it's relevant
-            blockchain_macro_indicators = [
-                "price", "market", "rally", "crash", "sell", "buy", "trade",
-                "regulation", "regulatory", "etf", "institutional", "adoption",
-                "treasury", "reserve", "policy", "ban", "legal", "tax",
-                "mining", "hash", "halving", "dominance", "volume",
-                "exchange", "wallet", "defi", "stablecoin", "cbdc",
-                "hedge", "risk", "volatility", "collateral", "valuation",
-                "raises", "funding", "files", "launches", "acquires",
-                "falls", "rises", "drops", "surges", "tumbles", "climbs",
-                "below", "above", "hits", "rebounds", "plunges", "gains",
-                "billion", "million", "record", "high", "low",
-                "etf", "fund", "investment", "investor",
-                "sec", "cftc", "lawsuit", "court", "ruling",
-            ]
-            if not any(ind in text for ind in blockchain_macro_indicators):
-                continue  # try next theme
+        # Theme-specific relevance gate (config-driven — see app/theme_config.py)
+        indicators = THEME_MACRO_INDICATORS.get(best)
+        if indicators and not any(ind in text for ind in indicators):
+            continue  # try next theme
 
         return best  # passed all checks — this is the theme
 
@@ -1623,44 +1230,7 @@ async def ingest_news(background_tasks: BackgroundTasks, days_back: int = 1):
     }
 
 # ── Targeted backfill queries for underserved themes ─────────────────────────
-BACKFILL_QUERIES = {
-    "US Tariffs & Trade War": [
-        "tariffs trade war 2026",
-        "Trump tariffs China trade",
-        "export controls semiconductor",
-        "trade war supply chain",
-        "protectionism decoupling trade",
-        "US China tariff retaliation",
-        "USTR section 301 tariffs",
-        "trade deficit tariffs economy",
-        "chip ban export restrictions",
-        "tariffs inflation consumers",
-    ],
-    "Japan Yield Curve Control & BoJ Policy": [
-        "Bank of Japan Ueda rate hike",
-        "yen carry trade unwind",
-        "JGB yield curve control BOJ",
-        "yen dollar exchange rate BOJ",
-        "Japan monetary policy normalisation",
-        "BOJ rate decision yen",
-        "Japanese yen intervention FX",
-        "Japan inflation wages BOJ",
-        "yen weakens strengthens dollar",
-        "carry trade unwinding global",
-    ],
-    "Southeast Asia Capital Flows": [
-        "ASEAN foreign direct investment",
-        "Vietnam manufacturing FDI economy",
-        "Indonesia economy investment growth",
-        "China plus one Southeast Asia",
-        "emerging Asia capital flows",
-        "Southeast Asia supply chain",
-        "India manufacturing investment economy",
-        "Singapore Malaysia Thailand economy",
-        "ASEAN central bank monetary policy",
-        "Asia capital outflows foreign investors",
-    ],
-}
+# BACKFILL_QUERIES now lives in app/theme_config.py — the single source of truth
 
 @router.post("/backfill", dependencies=[Depends(require_admin_key)])
 async def backfill_themes(

@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from app.database import get_db
 from app.models import Theme, Article
+from app.theme_config import public_config
 from sqlalchemy import func
 
 router = APIRouter()
@@ -11,6 +12,91 @@ router = APIRouter()
 def get_themes(db: Session = Depends(get_db)):
     themes = db.query(Theme).order_by(desc(Theme.trend_score)).all()
     return themes
+
+
+@router.get("/config")
+def get_theme_config():
+    """Theme definitions for the frontend — display labels and keyword lists.
+
+    Served from app/theme_config.py so the UI can never drift out of sync with
+    the classifier. Declared before the /{theme_name}/... routes so it is not
+    swallowed by path matching.
+    """
+    return {"themes": public_config()}
+
+
+# Minimum overlapping days of history before a correlation is meaningful.
+MIN_CORRELATION_DAYS = 7
+
+
+@router.get("/correlations")
+def get_theme_correlations(days: int = 30, db: Session = Depends(get_db)):
+    """Pairwise Pearson correlation of daily mean sentiment between themes.
+
+    Computed from real ingested data — no hardcoded relationships. Pairs with
+    fewer than MIN_CORRELATION_DAYS of overlapping history are omitted rather
+    than reported with a misleading coefficient.
+    """
+    import numpy as np
+    from datetime import datetime, timedelta, timezone
+
+    days = max(7, min(days, 365))
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+
+    rows = (
+        db.query(
+            Article.theme.label("theme"),
+            func.date_trunc("day", Article.published_at).label("day"),
+            func.avg(Article.sentiment).label("sentiment"),
+        )
+        .filter(Article.published_at >= since)
+        .filter(Article.theme.isnot(None))
+        .group_by("theme", "day")
+        .all()
+    )
+
+    # theme -> {date: mean sentiment}
+    series: dict[str, dict] = {}
+    for r in rows:
+        day = r.day.date() if hasattr(r.day, "date") else r.day
+        series.setdefault(r.theme, {})[day] = float(r.sentiment or 0.0)
+
+    names = sorted(series)
+    pairs = []
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            shared = sorted(set(series[a]) & set(series[b]))
+            if len(shared) < MIN_CORRELATION_DAYS:
+                continue
+            va = np.array([series[a][d] for d in shared])
+            vb = np.array([series[b][d] for d in shared])
+            # A flat series has (near-)zero variance — correlation is undefined.
+            # Compare against a tolerance, not 0: floating-point means a constant
+            # series can report std ~5e-17, which would otherwise slip through and
+            # numpy would return a meaningless r = 0.0 rather than NaN.
+            if va.std() < 1e-12 or vb.std() < 1e-12:
+                continue
+            with np.errstate(invalid="ignore", divide="ignore"):
+                r_value = float(np.corrcoef(va, vb)[0, 1])
+            if np.isnan(r_value):
+                continue
+            pairs.append({
+                "theme_a": a,
+                "theme_b": b,
+                "correlation": round(r_value, 3),
+                "sample_days": len(shared),
+            })
+
+    pairs.sort(key=lambda p: abs(p["correlation"]), reverse=True)
+    return {
+        "correlations": pairs,
+        "window_days": days,
+        "min_sample_days": MIN_CORRELATION_DAYS,
+        "note": (
+            "Pearson r on daily mean sentiment. Pairs with insufficient "
+            "overlapping history are omitted."
+        ),
+    }
 
 @router.get("/{theme_name}/timeline")
 def get_theme_timeline(theme_name: str, db: Session = Depends(get_db)):

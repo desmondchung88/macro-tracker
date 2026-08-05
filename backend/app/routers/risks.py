@@ -3,47 +3,11 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import RiskImplication, Theme, Article
+from app.theme_config import STATIC_RISKS
 
 router = APIRouter()
 
-STATIC_RISKS = {
-    "US Inflation": [
-        {"implication": "Persistent inflation forces additional Fed hikes, compressing equity multiples especially in growth stocks.", "asset_class": "equities", "severity": "high"},
-        {"implication": "USD strengthens as real rates rise, creating headwinds for commodity prices and USD-denominated debt.", "asset_class": "fx", "severity": "high"},
-        {"implication": "Short-end Treasuries face selling pressure as terminal rate expectations reprice higher.", "asset_class": "rates", "severity": "high"},
-        {"implication": "HY credit spreads widen as higher rates increase refinancing risk for leveraged issuers.", "asset_class": "credit", "severity": "medium"},
-    ],
-    "Federal Reserve Policy": [
-        {"implication": "Higher-for-longer rates compress valuations in rate-sensitive sectors: utilities, REITs, and long-duration tech.", "asset_class": "equities", "severity": "high"},
-        {"implication": "USD carry trades unwind as rate differential with other G10 currencies narrows.", "asset_class": "fx", "severity": "medium"},
-        {"implication": "Yield curve likely to steepen as long-end bonds sell off on fiscal supply concerns.", "asset_class": "rates", "severity": "high"},
-        {"implication": "Investment grade spreads widen modestly; covenant-lite loans face covenant breach risk.", "asset_class": "credit", "severity": "medium"},
-    ],
-    "US Tariffs & Trade War": [
-        {"implication": "Export-heavy equities face revenue compression as retaliatory tariffs reduce overseas sales volumes.", "asset_class": "equities", "severity": "high"},
-        {"implication": "USD strengthens on safe-haven demand but erodes competitiveness of US exporters in global markets.", "asset_class": "fx", "severity": "high"},
-        {"implication": "Supply chain disruption reignites inflation expectations, pushing Treasury yields higher and complicating Fed easing.", "asset_class": "rates", "severity": "high"},
-        {"implication": "Corporate credit spreads widen for import-dependent issuers as tariff-driven cost increases squeeze margins.", "asset_class": "credit", "severity": "medium"},
-    ],
-    "Japan Yield Curve Control & BoJ Policy": [
-        {"implication": "BoJ rate hikes trigger yen appreciation, compressing Japanese exporter earnings and pressuring Nikkei valuations.", "asset_class": "equities", "severity": "high"},
-        {"implication": "Yen carry trade unwind creates sharp JPY appreciation, forcing leveraged positions to cover globally.", "asset_class": "fx", "severity": "high"},
-        {"implication": "JGB yields rise as YCC is dismantled, with spillover pressure on US and EU bond markets via Japanese institutional repatriation.", "asset_class": "rates", "severity": "high"},
-        {"implication": "Japanese life insurers and pension funds repatriate foreign bond holdings, widening spreads in global credit markets.", "asset_class": "credit", "severity": "medium"},
-    ],
-    "Southeast Asia Capital Flows": [
-        {"implication": "Vietnam, Indonesia, and India equities benefit from China Plus One manufacturing relocation — FDI inflows support local bourses.", "asset_class": "equities", "severity": "medium"},
-        {"implication": "SEA currencies strengthen on FDI inflows but face volatility risk if global risk appetite reverses.", "asset_class": "fx", "severity": "medium"},
-        {"implication": "Central banks in SEA manage rate policy carefully to attract foreign capital without overheating domestic economies.", "asset_class": "rates", "severity": "medium"},
-        {"implication": "Investment-grade SEA sovereign bonds benefit from improved fiscal positions driven by manufacturing export revenues.", "asset_class": "credit", "severity": "medium"},
-    ],
-    "Blockchain & Digital Assets": [
-        {"implication": "Regulatory crackdowns on crypto exchanges and stablecoins trigger broad market selloffs, with altcoins most exposed.", "asset_class": "equities", "severity": "high"},
-        {"implication": "Bitcoin volatility spills into risk assets — BTC/USD correlation with Nasdaq strengthens during stress periods.", "asset_class": "fx", "severity": "medium"},
-        {"implication": "Stablecoin depegging events create liquidity shocks in DeFi, potentially spilling into short-term credit markets.", "asset_class": "rates", "severity": "medium"},
-        {"implication": "Crypto lending platform failures expose institutional counterparty risk; contagion risk to traditional credit markets.", "asset_class": "credit", "severity": "high"},
-    ],
-}
+# STATIC_RISKS now lives in app/theme_config.py — the single source of truth
 
 async def generate_with_groq(theme_name: str, status: str, trend_score: float, articles: list) -> list:
     """Call Groq API (free tier) with live article headlines to generate dynamic risk implications."""
