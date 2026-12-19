@@ -13,6 +13,10 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Article, Theme
+from app.ai_config import (
+    GROQ_MODEL, GROQ_API_URL, GROQ_TEMPERATURE,
+    CHAT_MAX_TOKENS, GROQ_TIMEOUT_SECONDS,
+)
 from pydantic import BaseModel
 from typing import List
 
@@ -167,18 +171,18 @@ async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
     try:
         async with httpx.AsyncClient() as client:
             response = await client.post(
-                "https://api.groq.com/openai/v1/chat/completions",
+                GROQ_API_URL,
                 headers={
                     "Authorization": f"Bearer {api_key}",
                     "Content-Type": "application/json",
                 },
                 json={
-                    "model": "llama-3.1-8b-instant",
-                    "max_tokens": 600,
-                    "temperature": 0.3,   # lower = more factual, less creative
+                    "model": GROQ_MODEL,
+                    "max_tokens": CHAT_MAX_TOKENS,
+                    "temperature": GROQ_TEMPERATURE,
                     "messages": messages,
                 },
-                timeout=30,
+                timeout=GROQ_TIMEOUT_SECONDS,
             )
     except httpx.HTTPError as e:
         # Timeouts, DNS failures, connection resets — degrade, don't 500
@@ -186,13 +190,21 @@ async def chat_with_theme(req: ChatRequest, db: Session = Depends(get_db)):
         return UNAVAILABLE
 
     if response.status_code != 200:
-        print(f"[Chat] Groq error {response.status_code}: {response.text[:200]}")
+        # 404 model_not_found means GROQ_MODEL was retired — see app/ai_config.py
+        print(f"[Chat] Groq error {response.status_code} (model={GROQ_MODEL}): {response.text[:200]}")
         return UNAVAILABLE
 
     try:
-        answer = response.json()["choices"][0]["message"]["content"].strip()
+        answer = (response.json()["choices"][0]["message"].get("content") or "").strip()
     except (KeyError, IndexError, ValueError) as e:
         print(f"[Chat] Groq returned malformed body: {e}")
+        return UNAVAILABLE
+
+    # A reasoning model can spend the whole token budget on its `reasoning`
+    # field and return empty content. Degrade rather than show a blank answer.
+    if not answer:
+        print(f"[Chat] Groq returned empty content (model={GROQ_MODEL}) — "
+              f"raise GROQ_CHAT_MAX_TOKENS or switch off a reasoning model")
         return UNAVAILABLE
 
     # ── Post-processing: strip any price targets that slipped through ─────────

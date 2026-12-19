@@ -4,6 +4,10 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import RiskImplication, Theme, Article
 from app.theme_config import STATIC_RISKS
+from app.ai_config import (
+    GROQ_MODEL, GROQ_API_URL, GROQ_TEMPERATURE,
+    RISK_MAX_TOKENS, GROQ_TIMEOUT_SECONDS,
+)
 
 router = APIRouter()
 
@@ -49,29 +53,34 @@ Return a JSON array of exactly 4 objects. Each object must have:
 Cover all 4 asset classes (one each). Be specific — reference actual events from the headlines.
 Return ONLY the JSON array, no other text, no markdown fences."""
 
-    print(f"[Groq] Calling API for theme: {theme_name}")
+    print(f"[Groq] Calling API for theme: {theme_name} (model={GROQ_MODEL})")
     async with httpx.AsyncClient() as client:
         response = await client.post(
-            "https://api.groq.com/openai/v1/chat/completions",
+            GROQ_API_URL,
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
             },
             json={
-                "model": "llama-3.1-8b-instant",
-                "max_tokens": 1024,
-                "temperature": 0.3,
+                "model": GROQ_MODEL,
+                "max_tokens": RISK_MAX_TOKENS,
+                "temperature": GROQ_TEMPERATURE,
                 "messages": [{"role": "user", "content": prompt}],
             },
-            timeout=30,
+            timeout=GROQ_TIMEOUT_SECONDS,
         )
 
     print(f"[Groq] Response status: {response.status_code}")
     if response.status_code != 200:
-        print(f"[Groq] Error: {response.text[:300]}")
+        # 404 model_not_found means GROQ_MODEL was retired — see app/ai_config.py
+        print(f"[Groq] Error (model={GROQ_MODEL}): {response.text[:300]}")
         return []
 
-    raw = response.json()["choices"][0]["message"]["content"].strip()
+    raw = (response.json()["choices"][0]["message"].get("content") or "").strip()
+    if not raw:
+        # A reasoning model can spend the whole budget on its `reasoning` field
+        print(f"[Groq] Empty content (model={GROQ_MODEL}) — falling back to static risks")
+        return []
     print(f"[Groq] Raw response: {raw[:200]}")
 
     # Strip markdown fences if present

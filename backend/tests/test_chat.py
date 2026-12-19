@@ -190,12 +190,24 @@ class TestRagContext:
 # ─────────────────────────────────────────────────────────────────────────────
 class TestPromptContract:
     def test_model_and_temperature(self, client, fake_groq, make_article):
+        """Model is config-driven (app/ai_config.py) — assert against the config,
+        not a hardcoded id, so a model swap doesn't require a test edit."""
+        from app.ai_config import GROQ_MODEL, GROQ_TEMPERATURE, CHAT_MAX_TOKENS
+
         make_article()
         ask(client, "What happened?")
         payload = fake_groq.calls[0]["json"]
-        assert payload["model"] == "llama-3.1-8b-instant"
-        assert payload["temperature"] == 0.3
-        assert payload["max_tokens"] == 600
+        assert payload["model"] == GROQ_MODEL
+        assert payload["temperature"] == GROQ_TEMPERATURE
+        assert payload["max_tokens"] == CHAT_MAX_TOKENS
+
+    def test_model_is_not_a_retired_llama_id(self):
+        """Regression guard: Groq removed the llama-3.1-* family, which broke
+        chat with a 404 model_not_found."""
+        from app.ai_config import GROQ_MODEL
+        assert not GROQ_MODEL.startswith("llama-3.1-"), (
+            f"{GROQ_MODEL} is retired on Groq — set GROQ_MODEL to a current model"
+        )
 
     def test_auth_header_uses_env_key(self, client, fake_groq, make_article):
         make_article()
@@ -277,6 +289,23 @@ class TestUpstreamFailures:
         r = ask(client, "What happened?")
         assert r.status_code == 200
         assert "temporarily unavailable" in r.json()["answer"]
+
+    @pytest.mark.parametrize("content", ["", "   ", None])
+    def test_empty_content_returns_graceful_message(
+        self, client, fake_groq, make_article, content
+    ):
+        """Reasoning models (openai/gpt-oss-*) emit a separate `reasoning` field
+        billed against max_tokens, and can return empty content. That must
+        degrade, not render a blank answer to the user."""
+        make_article()
+        fake_groq.response = httpx.Response(
+            200, json={"choices": [{"message": {"role": "assistant", "content": content}}]}
+        )
+        r = ask(client, "What happened?")
+        assert r.status_code == 200
+        body = r.json()
+        assert "temporarily unavailable" in body["answer"]
+        assert body["sources"] == []
 
 
 # ─────────────────────────────────────────────────────────────────────────────
